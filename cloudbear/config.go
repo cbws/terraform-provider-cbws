@@ -3,20 +3,20 @@ package cloudbear
 import (
 	"context"
 	"fmt"
-	"github.com/hashicorp/go-cleanhttp"
-	"github.com/hashicorp/terraform-plugin-sdk/helper/logging"
 	"log"
 	"net/http"
 	"time"
 
+	projects "github.com/cbws/go-cbws/cbws/projects/v1alpha1"
+	pbvirtualmachines "github.com/cbws/go-cbws/cbws/virtual-machines/v1alpha1"
+	cloudbearoauth "github.com/cbws/go-cbws/oauth2"
 	option2 "github.com/cbws/go-cbws/option"
 	"github.com/cbws/terraform-provider-cloudbear/version"
+	"github.com/hashicorp/go-cleanhttp"
+	"github.com/hashicorp/terraform-plugin-sdk/helper/logging"
 	"github.com/hashicorp/terraform-plugin-sdk/helper/pathorcontents"
 	"github.com/hashicorp/terraform-plugin-sdk/httpclient"
 	"golang.org/x/oauth2"
-
-	projects "github.com/cbws/go-cbws/cbws/projects/v1alpha1"
-	cloudbearoauth "github.com/cbws/go-cbws/oauth2"
 )
 
 // Config is the configuration structure used to instantiate the Cloudbear

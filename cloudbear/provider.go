@@ -6,11 +6,10 @@ import (
 	"os"
 	"time"
 
+	cloudbearoauth "github.com/cbws/go-cbws/oauth2"
 	"github.com/hashicorp/terraform-plugin-sdk/helper/mutexkv"
 	"github.com/hashicorp/terraform-plugin-sdk/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/terraform"
-
-	cloudbearoauth "github.com/cbws/go-cbws/oauth2"
 )
 
 // Global MutexKV

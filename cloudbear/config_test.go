@@ -3,13 +3,13 @@ package cloudbear
 import (
 	"context"
 	"fmt"
-	"github.com/cbws/go-cbws-grpc/cbws/projects/v1alpha1"
-	"github.com/hashicorp/terraform-plugin-sdk/helper/pathorcontents"
 	"io/ioutil"
 	"os"
 	"testing"
 
+	"github.com/cbws/go-cbws-grpc/cbws/projects/v1alpha1"
 	cloudbearoauth "github.com/cbws/go-cbws/oauth2"
+	"github.com/hashicorp/terraform-plugin-sdk/helper/pathorcontents"
 	"github.com/hashicorp/terraform-plugin-sdk/helper/resource"
 )
 

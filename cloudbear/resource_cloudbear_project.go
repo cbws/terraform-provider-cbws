@@ -3,15 +3,15 @@ package cloudbear
 import (
 	"context"
 	"fmt"
-	"github.com/cbws/go-cbws/cbws/projects/v1alpha1"
-	"github.com/hashicorp/errwrap"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"log"
 	"strings"
 	"time"
 
+	"github.com/cbws/go-cbws/cbws/projects/v1alpha1"
+	"github.com/hashicorp/errwrap"
 	"github.com/hashicorp/terraform-plugin-sdk/helper/schema"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // resourceCloudbearProject returns a *schema.Resource that allows a customer
