@@ -38,7 +38,8 @@ type Config struct {
 
 	tokenSource oauth2.TokenSource
 
-	clientProjects *projects.Client
+	clientProjects        *projects.Client
+	clientVirtualMachines *pbvirtualmachines.Client
 }
 
 var defaultClientScopes = []string{}
@@ -77,6 +78,12 @@ func (c *Config) LoadAndValidate(ctx context.Context) error {
 
 	log.Printf("[INFO] Instantiating projects client")
 	c.clientProjects, err = projects.NewClient(ctx, option2.WithUserAgent(userAgent), option2.WithTokenSource(c.tokenSource))
+	if err != nil {
+		return err
+	}
+
+	log.Printf("[INFO] Instantiating virtual machines client")
+	c.clientVirtualMachines, err = pbvirtualmachines.NewClient(ctx, c.Project, option2.WithUserAgent(userAgent), option2.WithTokenSource(c.tokenSource))
 	if err != nil {
 		return err
 	}

@@ -16,7 +16,7 @@ import (
 )
 
 var (
-	pname      = "Terraform Acceptance Tests"
+	name       = "Terraform Acceptance Tests"
 	testPrefix = "tf-test"
 )
 
@@ -80,7 +80,7 @@ func TestAccProject_create(t *testing.T) {
 		Steps: []resource.TestStep{
 			// This step creates a new project
 			{
-				Config: testAccProject_create(pid, pname, org),
+				Config: testAccProject_create(pid, name, org),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckCloudbearProjectExists("cloudbear_project.acceptance", pid),
 				),
