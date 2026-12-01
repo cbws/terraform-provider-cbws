@@ -1,0 +1,6 @@
+.direnv
+.envrc
+
+# OpenTofu / Terragrunt working state.
+.terraform/
+.terragrunt-cache/

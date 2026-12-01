@@ -1,0 +1,61 @@
+# Written by scripts/gen-docs.sh, so edit the script rather than this file.
+# docs.cbws.cloud reads this nav to publish docs/ without docs/internal
+# and without the resources only the internal build has.
+nav:
+  - Provider configuration: index.md
+  - Guides:
+      - "Connecting the Kubernetes provider to a CBWS cluster": guides/kubernetes-provider.md
+      - "Running the provider with workload identity": guides/workload-identity.md
+  - Resource reference:
+      - cbws_compute_machine: resources/compute_machine.md
+      - cbws_k8s_cluster: resources/k8s_cluster.md
+      - cbws_k8s_node_pool: resources/k8s_node_pool.md
+      - cbws_project: resources/project.md
+      - cbws_project_iam_binding: resources/project_iam_binding.md
+      - cbws_project_iam_member: resources/project_iam_member.md
+      - cbws_project_iam_policy: resources/project_iam_policy.md
+      - cbws_project_service: resources/project_service.md
+      - cbws_registry_repository: resources/registry_repository.md
+      - cbws_service_account: resources/service_account.md
+      - cbws_service_account_iam_binding: resources/service_account_iam_binding.md
+      - cbws_service_account_iam_member: resources/service_account_iam_member.md
+      - cbws_service_account_iam_policy: resources/service_account_iam_policy.md
+      - cbws_service_account_key: resources/service_account_key.md
+      - cbws_sts_workload_identity_pool: resources/sts_workload_identity_pool.md
+      - cbws_sts_workload_identity_pool_provider: resources/sts_workload_identity_pool_provider.md
+      - cbws_vpc_private_network: resources/vpc_private_network.md
+      - cbws_vpc_private_network_iam_binding: resources/vpc_private_network_iam_binding.md
+      - cbws_vpc_private_network_iam_member: resources/vpc_private_network_iam_member.md
+      - cbws_vpc_private_network_iam_policy: resources/vpc_private_network_iam_policy.md
+      - cbws_vpc_subnet: resources/vpc_subnet.md
+      - cbws_vpc_vpc: resources/vpc_vpc.md
+      - cbws_vpc_vpc_iam_binding: resources/vpc_vpc_iam_binding.md
+      - cbws_vpc_vpc_iam_member: resources/vpc_vpc_iam_member.md
+      - cbws_vpc_vpc_iam_policy: resources/vpc_vpc_iam_policy.md
+  - Data source reference:
+      - cbws_accounts_access_token: data-sources/accounts_access_token.md
+      - cbws_compute_image: data-sources/compute_image.md
+      - cbws_compute_images: data-sources/compute_images.md
+      - cbws_compute_machine_type: data-sources/compute_machine_type.md
+      - cbws_compute_machine_types: data-sources/compute_machine_types.md
+      - cbws_k8s_cluster: data-sources/k8s_cluster.md
+      - cbws_k8s_clusters: data-sources/k8s_clusters.md
+      - cbws_k8s_node: data-sources/k8s_node.md
+      - cbws_k8s_node_pool: data-sources/k8s_node_pool.md
+      - cbws_k8s_node_pools: data-sources/k8s_node_pools.md
+      - cbws_k8s_nodes: data-sources/k8s_nodes.md
+      - cbws_project: data-sources/project.md
+      - cbws_project_iam_allowed_permissions: data-sources/project_iam_allowed_permissions.md
+      - cbws_project_iam_policy: data-sources/project_iam_policy.md
+      - cbws_registry_image: data-sources/registry_image.md
+      - cbws_registry_images: data-sources/registry_images.md
+      - cbws_registry_manifest: data-sources/registry_manifest.md
+      - cbws_registry_manifests: data-sources/registry_manifests.md
+      - cbws_registry_repositories: data-sources/registry_repositories.md
+      - cbws_registry_repository: data-sources/registry_repository.md
+      - cbws_sts_workload_identity_pool: data-sources/sts_workload_identity_pool.md
+      - cbws_sts_workload_identity_pool_provider: data-sources/sts_workload_identity_pool_provider.md
+      - cbws_sts_workload_identity_pool_providers: data-sources/sts_workload_identity_pool_providers.md
+      - cbws_sts_workload_identity_pools: data-sources/sts_workload_identity_pools.md
+      - cbws_vpc_port: data-sources/vpc_port.md
+      - cbws_vpc_ports: data-sources/vpc_ports.md

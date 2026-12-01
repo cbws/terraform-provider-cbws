@@ -1,0 +1,95 @@
+---
+page_title: "{{.ProviderShortName}} Provider"
+description: |-
+  Manage CBWS cloud resources: projects, service enablement, compute machines, service accounts and IAM roles.
+---
+
+# {{.ProviderShortName}} Provider
+
+Manages resources on [CBWS](https://cbws.cloud), covering projects and the
+services enabled on them, IAM policies, compute machines, VPC networks,
+Kubernetes clusters, the container registry, service accounts and their keys,
+and the workload identity pools and providers that let an external workload act
+as a service account without a key file.
+
+## Installation
+
+The provider is published to the CBWS container registry as an OCI artifact.
+OpenTofu 1.10 and later can install it from there. Terraform cannot install a
+provider from an OCI registry.
+
+Access to the registry is restricted at the moment. To install the provider, you
+must have the `services/registry.cbws.cloud/roles/reader` role on the
+`cbws-terraform-provider` project.
+
+1. Sign in to the registry with your CBWS credentials:
+
+    ```bash
+    cbws accounts configure-docker
+    ```
+
+2. Add this block to your OpenTofu CLI configuration (`~/.tofurc`):
+
+    ```hcl
+    provider_installation {
+      oci_mirror {
+        repository_template = "nl-ein.registry.cbws.cloud/cbws-terraform-provider/releases/${type}"
+        include             = ["registry.opentofu.org/cbws/*"]
+      }
+      direct {
+        exclude = ["registry.opentofu.org/cbws/*"]
+      }
+    }
+    ```
+
+3. Declare the provider in your configuration:
+
+    ```hcl
+    terraform {
+      required_providers {
+        cbws = {
+          source = "cbws/cbws"
+        }
+      }
+    }
+    ```
+
+4. Run `tofu init`.
+
+Only `linux/amd64` and `linux/arm64` builds are published.
+
+## Credentials
+
+The provider talks to CBWS over gRPC. Credentials are resolved in this order:
+
+1. `access_token`, if set.
+2. `credentials`, either a path to a service account key file or the key JSON itself.
+   An external account configuration works in the same place, so a workload that runs
+   outside CBWS can use its own platform's token instead of a key. See the
+   [workload identity guide](guides/workload-identity.md).
+3. The SDK's own default chain: `$CLOUDBEAR_CREDENTIALS`, then `$CBWS_CREDENTIALS`,
+   then `~/.config/cbws/credentials.json`, then the `cbws-cli` configuration, then
+   the CBWS metadata service.
+
+Most attributes have an environment-variable default, so a provider block is
+often unnecessary in CI.
+
+## Two things worth knowing before you start
+
+**A service has to be enabled on a project before its resources can be created
+there.** Use `cbws_project_service` and let the resources that need it depend on
+it, otherwise creation fails with a service-not-enabled error rather than a
+plan-time one.
+
+**Creating and destroying a compute machine are long-running operations.** An
+apply blocks until the platform reports the machine built or deleted, which for
+bare metal can take many minutes. The resource's `timeouts` block bounds that
+wait.
+
+{{ if .HasExample -}}
+## Example Usage
+
+{{tffile .ExampleFile }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}

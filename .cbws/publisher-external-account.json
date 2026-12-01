@@ -1,0 +1,9 @@
+{
+  "type": "external_account",
+  "audience": "projects/cbws-terraform-provider/workloadIdentityPools/ci/providers/gitlab",
+  "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+  "service_account_impersonation": "projects/cbws-terraform-provider/serviceAccounts/publisher@cbws-terraform-provider.iam-sa.cbws.xyz",
+  "credential_source": {
+    "file": "/tmp/cbws-id-token"
+  }
+}
