@@ -91,7 +91,7 @@ var errTestWaitFailed = errors.New("the long-running operation did not complete"
 // status.FromError resolves the status with errors.As.
 func TestIsNotFound(t *testing.T) {
 	notFound := status.Error(codes.NotFound,
-		"Machine name tf-test-1 does not exist in project marlinc-terraform-test.")
+		"Machine name tf-test-1 does not exist in project example-project.")
 
 	cases := map[string]struct {
 		err  error

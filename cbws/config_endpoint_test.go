@@ -20,11 +20,11 @@ func TestClientOptions_endpointOverride(t *testing.T) {
 
 	t.Run("override reaches the dial settings", func(t *testing.T) {
 		var ds option2.DialSettings
-		for _, o := range c.clientOptions("iam.staging.cbws.dev:443") {
+		for _, o := range c.clientOptions("iam.staging.example.com:443") {
 			o.Apply(&ds)
 		}
-		if ds.Endpoint != "iam.staging.cbws.dev:443" {
-			t.Errorf("Endpoint: got %q, want %q", ds.Endpoint, "iam.staging.cbws.dev:443")
+		if ds.Endpoint != "iam.staging.example.com:443" {
+			t.Errorf("Endpoint: got %q, want %q", ds.Endpoint, "iam.staging.example.com:443")
 		}
 	})
 

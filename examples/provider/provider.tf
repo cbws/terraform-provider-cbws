@@ -1,6 +1,6 @@
 provider "cbws" {
   # Both can come from the environment instead: CBWS_ORG and CBWS_PROJECT.
-  organization = "908e6132-1eb9-11ea-939b-9c81b2f6bed2"
+  organization = "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10"
   project      = "my-project"
 }
 
@@ -20,6 +20,6 @@ provider "cbws" {
 provider "cbws" {
   alias = "staging"
 
-  iam_endpoint           = "iam.cbws.dev:443"
-  service_usage_endpoint = "dns:///serviceusage.cbws.dev:443"
+  iam_endpoint           = "iam.staging.example.com:443"
+  service_usage_endpoint = "dns:///serviceusage.staging.example.com:443"
 }

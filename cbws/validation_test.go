@@ -241,8 +241,8 @@ func TestValidateProjectName(t *testing.T) {
 
 	t.Run("accepts a project id the column holds", func(t *testing.T) {
 		for _, value := range []string{
-			"marlinc-test",
-			"calisthenics-family-production",
+			"my-project",
+			"example-application-production",
 			// What the acceptance tests generate, which is the longest id this
 			// provider creates on its own.
 			"tf-test-3603748061307686107",

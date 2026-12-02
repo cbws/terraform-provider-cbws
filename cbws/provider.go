@@ -126,28 +126,28 @@ func Provider() *schema.Provider {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_COMPUTE_ENDPOINT"}, nil),
-				Description: "Override the Compute service endpoint. This is a gRPC target, for example \"compute.cbws.dev:443\" or \"dns:///compute.cbws.dev:443\". Defaults to the SDK's own compute endpoint.",
+				Description: "Override the Compute service endpoint. This is a gRPC target, for example \"compute.example.com:443\" or \"dns:///compute.example.com:443\". Defaults to the SDK's own compute endpoint.",
 			},
 
 			"projects_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_PROJECTS_ENDPOINT"}, nil),
-				Description: "Override the Projects service endpoint. This is a gRPC target, for example \"projects.cbws.dev:443\" or \"dns:///projects.cbws.dev:443\". Defaults to the SDK's own projects endpoint.",
+				Description: "Override the Projects service endpoint. This is a gRPC target, for example \"projects.example.com:443\" or \"dns:///projects.example.com:443\". Defaults to the SDK's own projects endpoint.",
 			},
 
 			"iam_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_IAM_ENDPOINT"}, nil),
-				Description: "Override the IAM service endpoint. This is a gRPC target, for example \"iam.cbws.dev:443\" or \"dns:///iam.cbws.dev:443\". Defaults to iam.cbws.cloud:443.",
+				Description: "Override the IAM service endpoint. This is a gRPC target, for example \"iam.example.com:443\" or \"dns:///iam.example.com:443\". Defaults to iam.cbws.cloud:443.",
 			},
 
 			"service_usage_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_SERVICE_USAGE_ENDPOINT"}, nil),
-				Description: "Override the Service Usage service endpoint. This is a gRPC target, for example \"serviceusage.cbws.dev:443\" or \"dns:///serviceusage.cbws.dev:443\". Defaults to serviceusage.cbws.cloud:443.",
+				Description: "Override the Service Usage service endpoint. This is a gRPC target, for example \"serviceusage.example.com:443\" or \"dns:///serviceusage.example.com:443\". Defaults to serviceusage.cbws.cloud:443.",
 			},
 
 			// go-cbws defaults this to dns:///vpc.cbws.cloud:443. The dns:///
@@ -159,28 +159,28 @@ func Provider() *schema.Provider {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_VPC_ENDPOINT"}, nil),
-				Description: "Override the VPC service endpoint. This is a gRPC target, for example \"vpc.cbws.dev:443\" or \"dns:///vpc.cbws.dev:443\". Defaults to dns:///vpc.cbws.cloud:443.",
+				Description: "Override the VPC service endpoint. This is a gRPC target, for example \"vpc.example.com:443\" or \"dns:///vpc.example.com:443\". Defaults to dns:///vpc.cbws.cloud:443.",
 			},
 
 			"k8s_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_K8S_ENDPOINT"}, nil),
-				Description: "Override the Kubernetes service endpoint. This is a gRPC target, for example \"k8s.cbws.dev:443\" or \"dns:///k8s.cbws.dev:443\". Defaults to dns:///k8s.cbws.cloud:443.",
+				Description: "Override the Kubernetes service endpoint. This is a gRPC target, for example \"k8s.example.com:443\" or \"dns:///k8s.example.com:443\". Defaults to dns:///k8s.cbws.cloud:443.",
 			},
 
 			"registry_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_REGISTRY_ENDPOINT"}, nil),
-				Description: "Override the container registry API endpoint. This is a gRPC target, for example \"registry.cbws.dev:443\" or \"dns:///registry.cbws.dev:443\". Defaults to dns:///registry.cbws.cloud:443. It does not move the Docker registry images are pushed to and pulled from.",
+				Description: "Override the container registry API endpoint. This is a gRPC target, for example \"registry.example.com:443\" or \"dns:///registry.example.com:443\". Defaults to dns:///registry.cbws.cloud:443. It does not move the Docker registry images are pushed to and pulled from.",
 			},
 
 			"sts_endpoint": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_STS_ENDPOINT"}, nil),
-				Description: "Override the security token service endpoint, which serves workload identity pools and providers. This is a gRPC target, for example \"sts.cbws.dev:443\" or \"dns:///sts.cbws.dev:443\". Defaults to dns:///sts.cbws.cloud:443.",
+				Description: "Override the security token service endpoint, which serves workload identity pools and providers. This is a gRPC target, for example \"sts.example.com:443\" or \"dns:///sts.example.com:443\". Defaults to dns:///sts.cbws.cloud:443.",
 			},
 		},
 

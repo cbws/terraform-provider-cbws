@@ -18,7 +18,7 @@ import (
 // testProject is the project every fixture below refers to. service-management
 // passes the bare project ID to a producer, not the projects/{project} resource
 // name, so the metadata carries it in that form.
-const testProject = "marlinc-terraform-test"
+const testProject = "example-project"
 
 // TestDiagnosticsFromErrorRendersDetails pins the text an operator sees for
 // every refusal shape reaching the provider, because that text is the whole
@@ -39,7 +39,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 		// compute, from its producer backchannel: ErrorInfo and nothing else.
 		"error info only": {
 			err: statusError(t, codes.FailedPrecondition,
-				"project marlinc-terraform-test still has 3 machine(s). Delete them before disabling compute.cbws.cloud.",
+				"project example-project still has 3 machine(s). Delete them before disabling compute.cbws.cloud.",
 				&errdetails.ErrorInfo{
 					Domain: "compute.cbws.cloud",
 					Reason: "PROJECT_HAS_MACHINES",
@@ -49,14 +49,14 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 					},
 				},
 			),
-			wantSummary: "Cannot disable compute.cbws.cloud while project marlinc-terraform-test still has machines",
-			wantDetail: "project marlinc-terraform-test still has 3 machine(s). Delete them before disabling compute.cbws.cloud.\n" +
+			wantSummary: "Cannot disable compute.cbws.cloud while project example-project still has machines",
+			wantDetail: "project example-project still has 3 machine(s). Delete them before disabling compute.cbws.cloud.\n" +
 				"\n" +
 				"Reported by compute.cbws.cloud, reason PROJECT_HAS_MACHINES.\n" +
 				"\n" +
 				"Details:\n" +
 				"  machines = 3\n" +
-				"  project = marlinc-terraform-test\n" +
+				"  project = example-project\n" +
 				"\n" +
 				"Delete the machines first, either by destroying the cbws_compute_machine resources that " +
 				"manage them, or with `cbws compute machines delete <machine>` for any that Terraform " +
@@ -98,7 +98,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 				"project and depends on vpc.cbws.cloud. Disable it first.\n" +
 				"\n" +
 				"Details:\n" +
-				"  project = marlinc-terraform-test\n" +
+				"  project = example-project\n" +
 				"  service = vpc.cbws.cloud\n" +
 				"\n" +
 				"Destroy those services first. Terraform destroys in reverse dependency order, so " +
@@ -111,7 +111,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 		// the email as the subject.
 		"error info with violations, from iam": {
 			err: statusError(t, codes.FailedPrecondition,
-				"project marlinc-terraform-test still has 1 service account(s). Delete them before disabling iam.cbws.xyz.",
+				"project example-project still has 1 service account(s). Delete them before disabling iam.cbws.xyz.",
 				&errdetails.ErrorInfo{
 					Domain: "iam.cbws.xyz",
 					Reason: "PROJECT_HAS_SERVICE_ACCOUNTS",
@@ -124,23 +124,23 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 					Violations: []*errdetails.PreconditionFailure_Violation{
 						{
 							Type:        "SERVICE_ACCOUNT_EXISTS",
-							Subject:     "tf-test-1@marlinc-terraform-test.iam-sa.cbws.xyz",
-							Description: "tf-test-1@marlinc-terraform-test.iam-sa.cbws.xyz exists in marlinc-terraform-test and has to be deleted first.",
+							Subject:     "tf-test-1@example-project.iam-sa.cbws.xyz",
+							Description: "tf-test-1@example-project.iam-sa.cbws.xyz exists in example-project and has to be deleted first.",
 						},
 					},
 				},
 			),
-			wantSummary: "Cannot disable iam.cbws.xyz while project marlinc-terraform-test still has service accounts",
-			wantDetail: "project marlinc-terraform-test still has 1 service account(s). Delete them before disabling iam.cbws.xyz.\n" +
+			wantSummary: "Cannot disable iam.cbws.xyz while project example-project still has service accounts",
+			wantDetail: "project example-project still has 1 service account(s). Delete them before disabling iam.cbws.xyz.\n" +
 				"\n" +
 				"Reported by iam.cbws.xyz, reason PROJECT_HAS_SERVICE_ACCOUNTS.\n" +
 				"\n" +
 				"What is in the way:\n" +
-				"  - tf-test-1@marlinc-terraform-test.iam-sa.cbws.xyz (SERVICE_ACCOUNT_EXISTS): " +
-				"tf-test-1@marlinc-terraform-test.iam-sa.cbws.xyz exists in marlinc-terraform-test and has to be deleted first.\n" +
+				"  - tf-test-1@example-project.iam-sa.cbws.xyz (SERVICE_ACCOUNT_EXISTS): " +
+				"tf-test-1@example-project.iam-sa.cbws.xyz exists in example-project and has to be deleted first.\n" +
 				"\n" +
 				"Details:\n" +
-				"  project = marlinc-terraform-test\n" +
+				"  project = example-project\n" +
 				"  service_accounts = 1\n" +
 				"\n" +
 				"Delete the service accounts first, either by destroying the cbws_service_account resources " +
@@ -154,8 +154,8 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 		// read as things standing in the way.
 		"resource info from a stopped cascade": {
 			err: statusError(t, codes.FailedPrecondition,
-				"project marlinc-terraform-test still has 3 machine(s). Delete them before disabling "+
-					"compute.cbws.cloud. These services were already disabled on marlinc-terraform-test "+
+				"project example-project still has 3 machine(s). Delete them before disabling "+
+					"compute.cbws.cloud. These services were already disabled on example-project "+
 					"before this failed, and are deliberately left disabled: vpc.cbws.cloud.",
 				&errdetails.ErrorInfo{
 					Domain: "compute.cbws.cloud",
@@ -167,26 +167,26 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 				},
 				&errdetails.ResourceInfo{
 					ResourceType: "serviceusage.cbws.xyz/Service",
-					ResourceName: "projects/marlinc-terraform-test/services/vpc.cbws.cloud",
+					ResourceName: "projects/example-project/services/vpc.cbws.cloud",
 					Description: "vpc.cbws.cloud was disabled before this call failed. It is deliberately not " +
-						"re-enabled, so marlinc-terraform-test no longer has it.",
+						"re-enabled, so example-project no longer has it.",
 				},
 			),
-			wantSummary: "Cannot disable compute.cbws.cloud while project marlinc-terraform-test still has machines",
-			wantDetail: "project marlinc-terraform-test still has 3 machine(s). Delete them before disabling " +
-				"compute.cbws.cloud. These services were already disabled on marlinc-terraform-test " +
+			wantSummary: "Cannot disable compute.cbws.cloud while project example-project still has machines",
+			wantDetail: "project example-project still has 3 machine(s). Delete them before disabling " +
+				"compute.cbws.cloud. These services were already disabled on example-project " +
 				"before this failed, and are deliberately left disabled: vpc.cbws.cloud.\n" +
 				"\n" +
 				"Reported by compute.cbws.cloud, reason PROJECT_HAS_MACHINES.\n" +
 				"\n" +
 				"Details:\n" +
 				"  machines = 3\n" +
-				"  project = marlinc-terraform-test\n" +
+				"  project = example-project\n" +
 				"\n" +
 				"Already changed before this failed, and deliberately left as it is:\n" +
-				"  - projects/marlinc-terraform-test/services/vpc.cbws.cloud (serviceusage.cbws.xyz/Service): " +
+				"  - projects/example-project/services/vpc.cbws.cloud (serviceusage.cbws.xyz/Service): " +
 				"vpc.cbws.cloud was disabled before this call failed. It is deliberately not re-enabled, " +
-				"so marlinc-terraform-test no longer has it.\n" +
+				"so example-project no longer has it.\n" +
 				"\n" +
 				"Delete the machines first, either by destroying the cbws_compute_machine resources that " +
 				"manage them, or with `cbws compute machines delete <machine>` for any that Terraform " +
@@ -199,7 +199,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 		// needs someone to know what the reason means.
 		"unknown reason still renders its structure": {
 			err: statusError(t, codes.FailedPrecondition,
-				"project marlinc-terraform-test still has 2 private network(s).",
+				"project example-project still has 2 private network(s).",
 				&errdetails.ErrorInfo{
 					Domain: "vpc.cbws.cloud",
 					Reason: "PROJECT_HAS_PRIVATE_NETWORKS",
@@ -212,22 +212,22 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 					Violations: []*errdetails.PreconditionFailure_Violation{
 						{
 							Type:        "PRIVATE_NETWORK_EXISTS",
-							Subject:     "projects/marlinc-terraform-test/privateNetworks/pn-1",
+							Subject:     "projects/example-project/privateNetworks/pn-1",
 							Description: "pn-1 has to be deleted first.",
 						},
 					},
 				},
 			),
-			wantSummary: "project marlinc-terraform-test still has 2 private network(s).",
+			wantSummary: "project example-project still has 2 private network(s).",
 			wantDetail: "Reported by vpc.cbws.cloud, reason PROJECT_HAS_PRIVATE_NETWORKS.\n" +
 				"\n" +
 				"What is in the way:\n" +
-				"  - projects/marlinc-terraform-test/privateNetworks/pn-1 (PRIVATE_NETWORK_EXISTS): " +
+				"  - projects/example-project/privateNetworks/pn-1 (PRIVATE_NETWORK_EXISTS): " +
 				"pn-1 has to be deleted first.\n" +
 				"\n" +
 				"Details:\n" +
 				"  private_networks = 2\n" +
-				"  project = marlinc-terraform-test",
+				"  project = example-project",
 		},
 
 		// The correlator, on the two failures it matters for: one the service
@@ -251,7 +251,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 					Metadata: map[string]string{
 						"action":     "create",
 						"cleaned_up": "false",
-						"machine":    "projects/marlinc-terraform-test/machines/m",
+						"machine":    "projects/example-project/machines/m",
 					},
 				},
 				&errdetails.RequestInfo{RequestId: "4bf92f3577b34da6a3ce929d0e0e4736"},
@@ -262,7 +262,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 				"Details:\n" +
 				"  action = create\n" +
 				"  cleaned_up = false\n" +
-				"  machine = projects/marlinc-terraform-test/machines/m\n" +
+				"  machine = projects/example-project/machines/m\n" +
 				"\n" +
 				"Quote request id 4bf92f3577b34da6a3ce929d0e0e4736 to CBWS support.",
 		},
@@ -313,7 +313,7 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 // is the path nearly every failure still takes.
 func TestDiagnosticsFromErrorFallsBack(t *testing.T) {
 	statusWithoutDetails := status.Error(codes.PermissionDenied,
-		"permission compute.machines.delete denied on projects/marlinc-terraform-test")
+		"permission compute.machines.delete denied on projects/example-project")
 	notAStatus := fmt.Errorf("the long-running operation did not complete")
 
 	// An OK status carries no error, so a detail cannot be attached to one;
@@ -349,7 +349,7 @@ func TestDiagnosticsFromErrorFallsBack(t *testing.T) {
 // text rather than the service's sentence.
 func TestDiagnosticsFromErrorSeesThroughWrapping(t *testing.T) {
 	err := fmt.Errorf("error disabling service: %w", statusError(t, codes.FailedPrecondition,
-		"project marlinc-terraform-test still has 3 machine(s).",
+		"project example-project still has 3 machine(s).",
 		&errdetails.ErrorInfo{
 			Domain:   "compute.cbws.cloud",
 			Reason:   "PROJECT_HAS_MACHINES",
@@ -363,13 +363,13 @@ func TestDiagnosticsFromErrorSeesThroughWrapping(t *testing.T) {
 		t.Fatalf("expected exactly one diagnostic, got %d", len(diags))
 	}
 
-	wantSummary := "Cannot disable compute.cbws.cloud while project marlinc-terraform-test still has machines"
+	wantSummary := "Cannot disable compute.cbws.cloud while project example-project still has machines"
 	if diags[0].Summary != wantSummary {
 		t.Errorf("summary:\n got: %q\nwant: %q", diags[0].Summary, wantSummary)
 	}
 
 	wantFirstLine := "error disabling service: rpc error: code = FailedPrecondition desc = " +
-		"project marlinc-terraform-test still has 3 machine(s)."
+		"project example-project still has 3 machine(s)."
 	if got := firstSection(diags[0].Detail); got != wantFirstLine {
 		t.Errorf("detail did not keep the wrapper's context:\n got: %q\nwant: %q", got, wantFirstLine)
 	}
@@ -381,7 +381,7 @@ func TestDiagnosticsFromErrorSeesThroughWrapping(t *testing.T) {
 // wiring is in place.
 func TestWithDiagRendersDetails(t *testing.T) {
 	err := statusError(t, codes.FailedPrecondition,
-		"project marlinc-terraform-test still has 3 machine(s).",
+		"project example-project still has 3 machine(s).",
 		&errdetails.ErrorInfo{
 			Domain:   "compute.cbws.cloud",
 			Reason:   "PROJECT_HAS_MACHINES",

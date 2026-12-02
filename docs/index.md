@@ -91,7 +91,7 @@ wait.
 ```terraform
 provider "cbws" {
   # Both can come from the environment instead: CBWS_ORG and CBWS_PROJECT.
-  organization = "908e6132-1eb9-11ea-939b-9c81b2f6bed2"
+  organization = "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10"
   project      = "my-project"
 }
 
@@ -111,8 +111,8 @@ provider "cbws" {
 provider "cbws" {
   alias = "staging"
 
-  iam_endpoint           = "iam.cbws.dev:443"
-  service_usage_endpoint = "dns:///serviceusage.cbws.dev:443"
+  iam_endpoint           = "iam.staging.example.com:443"
+  service_usage_endpoint = "dns:///serviceusage.staging.example.com:443"
 }
 ```
 
@@ -122,18 +122,18 @@ provider "cbws" {
 ### Optional
 
 - `access_token` (String) A short-lived OAuth2 access token to use instead of credentials. Defaults to $CBWS_ACCESS_TOKEN, the same variable cbws-cli reads. Takes precedence over `credentials`.
-- `compute_endpoint` (String) Override the Compute service endpoint. This is a gRPC target, for example "compute.cbws.dev:443" or "dns:///compute.cbws.dev:443". Defaults to the SDK's own compute endpoint.
+- `compute_endpoint` (String) Override the Compute service endpoint. This is a gRPC target, for example "compute.example.com:443" or "dns:///compute.example.com:443". Defaults to the SDK's own compute endpoint.
 - `credentials` (String) Path to a service account key file, or the key JSON itself. Either can instead be an external account configuration (`"type": "external_account"`), which exchanges a token from another platform, such as a GitLab CI ID token, for one through a workload identity pool provider. Defaults to $CBWS_CREDENTIALS. When unset, the SDK's own resolution order applies: $CLOUDBEAR_CREDENTIALS, then $CBWS_CREDENTIALS, then ~/.config/cbws/credentials.json, then the cbws-cli config, then the CBWS metadata service.
-- `iam_endpoint` (String) Override the IAM service endpoint. This is a gRPC target, for example "iam.cbws.dev:443" or "dns:///iam.cbws.dev:443". Defaults to iam.cbws.cloud:443.
-- `k8s_endpoint` (String) Override the Kubernetes service endpoint. This is a gRPC target, for example "k8s.cbws.dev:443" or "dns:///k8s.cbws.dev:443". Defaults to dns:///k8s.cbws.cloud:443.
+- `iam_endpoint` (String) Override the IAM service endpoint. This is a gRPC target, for example "iam.example.com:443" or "dns:///iam.example.com:443". Defaults to iam.cbws.cloud:443.
+- `k8s_endpoint` (String) Override the Kubernetes service endpoint. This is a gRPC target, for example "k8s.example.com:443" or "dns:///k8s.example.com:443". Defaults to dns:///k8s.cbws.cloud:443.
 - `organization` (String) The organization new projects are created under. Defaults to $CBWS_ORG. Required by `cbws_project`, ignored otherwise.
 - `project` (String) The project resources are created in, unless a resource sets its own `project`. Defaults to $CBWS_PROJECT.
-- `projects_endpoint` (String) Override the Projects service endpoint. This is a gRPC target, for example "projects.cbws.dev:443" or "dns:///projects.cbws.dev:443". Defaults to the SDK's own projects endpoint.
+- `projects_endpoint` (String) Override the Projects service endpoint. This is a gRPC target, for example "projects.example.com:443" or "dns:///projects.example.com:443". Defaults to the SDK's own projects endpoint.
 - `region` (String) The region regional resources are created in, unless a resource sets its own `region`, for example `nl-ein`. Defaults to $CBWS_REGION.
-- `registry_endpoint` (String) Override the container registry API endpoint. This is a gRPC target, for example "registry.cbws.dev:443" or "dns:///registry.cbws.dev:443". Defaults to dns:///registry.cbws.cloud:443. It does not move the Docker registry images are pushed to and pulled from.
+- `registry_endpoint` (String) Override the container registry API endpoint. This is a gRPC target, for example "registry.example.com:443" or "dns:///registry.example.com:443". Defaults to dns:///registry.cbws.cloud:443. It does not move the Docker registry images are pushed to and pulled from.
 - `request_timeout` (String) Per-request timeout as a Go duration, for example "30s". Defaults to 30s. This bounds a single API call, not a whole apply, and not a long-running operation.
 - `scopes` (List of String) OAuth2 scopes to request. Defaults to an empty list, which lets the token source decide.
-- `service_usage_endpoint` (String) Override the Service Usage service endpoint. This is a gRPC target, for example "serviceusage.cbws.dev:443" or "dns:///serviceusage.cbws.dev:443". Defaults to serviceusage.cbws.cloud:443.
-- `sts_endpoint` (String) Override the security token service endpoint, which serves workload identity pools and providers. This is a gRPC target, for example "sts.cbws.dev:443" or "dns:///sts.cbws.dev:443". Defaults to dns:///sts.cbws.cloud:443.
+- `service_usage_endpoint` (String) Override the Service Usage service endpoint. This is a gRPC target, for example "serviceusage.example.com:443" or "dns:///serviceusage.example.com:443". Defaults to serviceusage.cbws.cloud:443.
+- `sts_endpoint` (String) Override the security token service endpoint, which serves workload identity pools and providers. This is a gRPC target, for example "sts.example.com:443" or "dns:///sts.example.com:443". Defaults to dns:///sts.cbws.cloud:443.
 - `user_project_override` (Boolean) Accepted and ignored. Inherited from terraform-provider-google, where it controls quota attribution; nothing reads it here. Defaults to false.
-- `vpc_endpoint` (String) Override the VPC service endpoint. This is a gRPC target, for example "vpc.cbws.dev:443" or "dns:///vpc.cbws.dev:443". Defaults to dns:///vpc.cbws.cloud:443.
+- `vpc_endpoint` (String) Override the VPC service endpoint. This is a gRPC target, for example "vpc.example.com:443" or "dns:///vpc.example.com:443". Defaults to dns:///vpc.cbws.cloud:443.

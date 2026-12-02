@@ -1,8 +1,8 @@
 provider "cbws" {
-//  organization = "908e6132-1eb9-11ea-939b-9c81b2f6bed2"
+//  organization = "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10"
 }
 
 resource "cbws_project" "project" {
-  project = "marlinc-test"
-  display_name = "Marlinc test project"
+  project = "my-project"
+  display_name = "My project"
 }

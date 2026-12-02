@@ -9,11 +9,11 @@ import (
 )
 
 func TestParseProjectName(t *testing.T) {
-	project, err := parseProjectName("projects/marlinc-test")
+	project, err := parseProjectName("projects/my-project")
 	if err != nil {
 		t.Fatalf("parseProjectName: %v", err)
 	}
-	if project != "marlinc-test" {
+	if project != "my-project" {
 		t.Errorf("got %q, want the short name", project)
 	}
 }
@@ -29,16 +29,16 @@ func TestParseProjectName(t *testing.T) {
 // fault rather than the request.
 func TestParseProjectNameRejectsOtherShapes(t *testing.T) {
 	for label, name := range map[string]string{
-		"an organization name":     "organizations/192ef6fe-1cf2-11eb-b2a0-63506a2476e4",
+		"an organization name":     "organizations/3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10",
 		"a zone name":              "zones/nl-ein-1",
 		"a service name":           "services/compute.cbws.cloud",
-		"the singular of projects": "project/marlinc-test",
-		"a child of the project":   "projects/marlinc-test/machines/web",
+		"the singular of projects": "project/my-project",
+		"a child of the project":   "projects/my-project/machines/web",
 		"no project":               "projects/",
 		"nothing but a separator":  "/",
-		"the short name alone":     "marlinc-test",
-		"a leading slash":          "/projects/marlinc-test",
-		"a trailing slash":         "projects/marlinc-test/",
+		"the short name alone":     "my-project",
+		"a leading slash":          "/projects/my-project",
+		"a trailing slash":         "projects/my-project/",
 		"empty":                    "",
 	} {
 		t.Run(label, func(t *testing.T) {
@@ -52,11 +52,11 @@ func TestParseProjectNameRejectsOtherShapes(t *testing.T) {
 }
 
 func TestParseOrganizationName(t *testing.T) {
-	organization, err := parseOrganizationName("organizations/192ef6fe-1cf2-11eb-b2a0-63506a2476e4")
+	organization, err := parseOrganizationName("organizations/3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10")
 	if err != nil {
 		t.Fatalf("parseOrganizationName: %v", err)
 	}
-	if organization != "192ef6fe-1cf2-11eb-b2a0-63506a2476e4" {
+	if organization != "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10" {
 		t.Errorf("got %q, want the organization id", organization)
 	}
 }
@@ -68,11 +68,11 @@ func TestParseOrganizationName(t *testing.T) {
 // rather than indexed into.
 func TestParseOrganizationNameRejectsOtherShapes(t *testing.T) {
 	for label, name := range map[string]string{
-		"a project name":                "projects/marlinc-test",
-		"the singular of organizations": "organization/192ef6fe-1cf2-11eb-b2a0-63506a2476e4",
-		"a full URI":                    organizationParent("192ef6fe-1cf2-11eb-b2a0-63506a2476e4"),
+		"a project name":                "projects/my-project",
+		"the singular of organizations": "organization/3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10",
+		"a full URI":                    organizationParent("3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10"),
 		"no organization":               "organizations/",
-		"the id alone":                  "192ef6fe-1cf2-11eb-b2a0-63506a2476e4",
+		"the id alone":                  "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10",
 		"empty":                         "",
 	} {
 		t.Run(label, func(t *testing.T) {
@@ -89,8 +89,8 @@ func TestParseOrganizationNameRejectsOtherShapes(t *testing.T) {
 // short name and parses it straight back as its only check on what it is about
 // to send.
 func TestProjectResourceNameRoundTrip(t *testing.T) {
-	name := projectResourceName("marlinc-test")
-	if name != "projects/marlinc-test" {
+	name := projectResourceName("my-project")
+	if name != "projects/my-project" {
 		t.Fatalf("got %q, want the assembled resource name", name)
 	}
 
@@ -98,7 +98,7 @@ func TestProjectResourceNameRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseProjectName: %v", err)
 	}
-	if project != "marlinc-test" {
+	if project != "my-project" {
 		t.Errorf("got %q, want the short name back", project)
 	}
 }
@@ -109,8 +109,8 @@ func TestProjectResourceNameRoundTrip(t *testing.T) {
 // in any case.
 func TestProjectResourceNameRoundTripRejectsASlash(t *testing.T) {
 	for label, project := range map[string]string{
-		"a resource name as the short name": "projects/marlinc-test",
-		"a child path":                      "marlinc-test/machines/web",
+		"a resource name as the short name": "projects/my-project",
+		"a child path":                      "my-project/machines/web",
 		"empty":                             "",
 	} {
 		t.Run(label, func(t *testing.T) {
