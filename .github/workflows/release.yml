@@ -1,0 +1,99 @@
+# Creates the GitHub release of a tag, which the Terraform and OpenTofu registries read.
+#
+# The release is built and signed by CBWS before the tag is pushed here, and published to the
+# CBWS registry, where it pulls without signing in: the zips as the OpenTofu provider artifact
+# releases/cbws, and the signed SHA256SUMS and the registry manifest as releases/cbws-checksums.
+# This workflow publishes exactly those files. It checks every zip against SHA256SUMS and the
+# signature against .github/release-signing-key.asc on the default branch, and stops if either
+# fails.
+#
+# The release is a draft until every asset is attached, because the Terraform registry ingests a
+# release when it is published. Run it by hand with a tag to publish that tag again.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish, for example v1.20.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      REGISTRY: nl-ein.registry.cbws.cloud/cbws-terraform-provider/releases
+      ORAS_VERSION: "1.3.0"
+      ORAS_SHA256: 6cdc692f929100feb08aa8de584d02f7bcc30ec7d88bc2adc2054d782db57c64
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The key from the default branch, so a tag cut before a key change still verifies against
+      # the key that is current.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github
+
+      - name: Install oras
+        run: |
+          curl -fsSL -o /tmp/oras.tar.gz "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "${ORAS_SHA256}  /tmp/oras.tar.gz" | sha256sum -c -
+          sudo tar -xzf /tmp/oras.tar.gz -C /usr/local/bin oras
+
+      # The tag can arrive before the release has been pushed to the registry, so wait for it.
+      # The checksums are pushed after the zips, so once they are there, so are the zips.
+      - name: Pull the checksums
+        run: |
+          version="${TAG#v}"
+          for attempt in $(seq 1 60); do
+            if oras pull "${REGISTRY}/cbws-checksums:${version}" -o dist; then
+              exit 0
+            fi
+            echo "checksums for ${version} not published yet, attempt ${attempt}"
+            sleep 30
+          done
+          echo "checksums for ${version} were not published within 30 minutes" >&2
+          exit 1
+
+      - name: Pull the zips
+        working-directory: dist
+        run: |
+          version="${TAG#v}"
+          awk '{ print $2 }' "terraform-provider-cbws_${version}_SHA256SUMS" | grep '\.zip$' |
+            while read -r zip; do
+              platform="${zip%.zip}"
+              arch="${platform##*_}"
+              os="${platform%_*}"
+              os="${os##*_}"
+              oras pull --platform "${os}/${arch}" "${REGISTRY}/cbws:${version}" -o .
+            done
+
+      - name: Verify
+        working-directory: dist
+        run: |
+          version="${TAG#v}"
+          sha256sum -c "terraform-provider-cbws_${version}_SHA256SUMS"
+          gpg --dearmor < "${GITHUB_WORKSPACE}/.github/release-signing-key.asc" > "${RUNNER_TEMP}/release-signing-key.gpg"
+          gpgv --keyring "${RUNNER_TEMP}/release-signing-key.gpg" \
+            "terraform-provider-cbws_${version}_SHA256SUMS.sig" \
+            "terraform-provider-cbws_${version}_SHA256SUMS"
+
+      - name: Release
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --draft --title "$TAG" \
+              --notes "Signed with the key in .github/release-signing-key.asc."
+          fi
+          gh release upload "$TAG" dist/* --clobber
+          gh release edit "$TAG" --draft=false
