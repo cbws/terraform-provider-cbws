@@ -14,8 +14,33 @@ as a service account without a key file.
 
 ## Installation
 
-The provider is published to the CBWS container registry as an OCI artifact.
-OpenTofu 1.10 and later can install it from there, without signing in.
+The provider is published to the
+[Terraform Registry](https://registry.terraform.io/providers/cbws/cbws/latest).
+Declare it in your configuration and run `terraform init`:
+
+```hcl
+terraform {
+  required_providers {
+    cbws = {
+      source  = "cbws/cbws"
+      version = "~> 1.20"
+    }
+  }
+}
+```
+
+With OpenTofu, write the source address in full as
+`registry.terraform.io/cbws/cbws`. A short address such as `cbws/cbws` refers to
+the OpenTofu Registry, which does not have the provider yet.
+
+Builds are published for Linux and macOS (`amd64` and `arm64`) and for Windows (`amd64`).
+Each release is signed. Terraform and OpenTofu check the signature when they
+install the provider.
+
+### From the CBWS container registry
+
+Each release is also published to the CBWS container registry as an OCI
+artifact. OpenTofu 1.10 and later can install it from there, without signing in.
 Terraform cannot install a provider from an OCI registry.
 
 1. Add this block to your OpenTofu CLI configuration (`~/.tofurc`):
@@ -46,7 +71,9 @@ Terraform cannot install a provider from an OCI registry.
 
 3. Run `tofu init`.
 
-Builds are published for Linux and macOS (`amd64` and `arm64`) and for Windows (`amd64`).
+In step 2, use the short address `cbws/cbws`. OpenTofu reads it as
+`registry.opentofu.org/cbws/cbws`, and the `include` pattern in step 1 sends
+that address to the mirror.
 
 ## Credentials
 
