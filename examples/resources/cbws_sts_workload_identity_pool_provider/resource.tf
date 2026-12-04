@@ -4,15 +4,13 @@ resource "cbws_sts_workload_identity_pool" "ci" {
   display_name = "CI pipelines"
 }
 
-# The JWKS has to be supplied up front: the provider does not discover it from
-# the issuer, so it has to be kept current by hand when the issuer rotates its
-# signing keys.
+# The signing keys are discovered from the issuer, so they follow its key
+# rotation. Set jwks_json only for an issuer whose keys cannot be fetched.
 resource "cbws_sts_workload_identity_pool_provider" "gitlab" {
   pool        = cbws_sts_workload_identity_pool.ci.id
   provider_id = "gitlab"
 
   issuer_uri = "https://gitlab.com"
-  jwks_json  = file("${path.module}/gitlab-jwks.json")
 
   attribute_mapping {
     subject      = "assertion.sub"

@@ -43,7 +43,6 @@ resource "cbws_sts_workload_identity_pool_provider" "gitlab" {
   provider_id = "gitlab"
 
   issuer_uri = "https://gitlab.example.com"
-  jwks_json  = file("${path.module}/gitlab-jwks.json")
 
   attribute_mapping {
     subject = "assertion.sub"
@@ -115,6 +114,17 @@ match it. Add one member for each subject that can impersonate the account.
 The `attribute_condition` on the pool provider controls which tokens STS
 accepts. A condition on the binding can only make the member more strict.
 
+### Let STS find the signing keys
+
+When you do not set `jwks_json`, STS gets the signing keys of the issuer
+through OpenID Connect discovery. It reads the `jwks_uri` of the issuer from
+`issuer_uri`. Thus STS uses the new keys when the issuer replaces its keys.
+The issuer must be reachable from the internet.
+
+Set `jwks_json` only when STS cannot get the keys, for example for a
+Kubernetes cluster that has a private API server. STS then does not look for
+new keys. When the issuer replaces its keys, you must update `jwks_json`.
+
 ## Run the provider in GitLab CI
 
 Put the `external_account` output in the repository, for example as
@@ -155,6 +165,10 @@ audience to an audience that the pool provider accepts. Then set
 `credential_source.file` to the path of the projected token. The kubelet
 replaces the token before it expires, and the provider reads the file again for
 each exchange.
+
+Set `issuer_uri` to the service account issuer of the cluster. When the API
+server of the cluster is private, STS cannot get its keys. Then set `jwks_json`
+to the output of `kubectl get --raw /openid/v1/jwks`.
 
 ## Other token sources
 

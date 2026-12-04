@@ -13,7 +13,7 @@ require (
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.40.1
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
 	github.com/stretchr/testify v1.11.1
-	go.cbws.cloud/api v0.155.0
+	go.cbws.cloud/api v0.157.1
 	go.cbws.cloud/sdk v0.36.0
 	golang.org/x/oauth2 v0.37.0
 	google.golang.org/grpc v1.85.0

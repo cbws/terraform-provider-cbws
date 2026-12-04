@@ -28,15 +28,13 @@ resource "cbws_sts_workload_identity_pool" "ci" {
   display_name = "CI pipelines"
 }
 
-# The JWKS has to be supplied up front: the provider does not discover it from
-# the issuer, so it has to be kept current by hand when the issuer rotates its
-# signing keys.
+# The signing keys are discovered from the issuer, so they follow its key
+# rotation. Set jwks_json only for an issuer whose keys cannot be fetched.
 resource "cbws_sts_workload_identity_pool_provider" "gitlab" {
   pool        = cbws_sts_workload_identity_pool.ci.id
   provider_id = "gitlab"
 
   issuer_uri = "https://gitlab.com"
-  jwks_json  = file("${path.module}/gitlab-jwks.json")
 
   attribute_mapping {
     subject      = "assertion.sub"
@@ -60,7 +58,6 @@ resource "cbws_sts_workload_identity_pool_provider" "gitlab" {
 
 - `attribute_mapping` (Block List, Min: 1, Max: 1) CEL expressions that turn the claims of a token into the attributes of a workload identity. Each reads the claims as the map `assertion`, such as `assertion.sub`. Each expression is at most 2048 characters. Replaced as a whole when changed. (see [below for nested schema](#nestedblock--attribute_mapping))
 - `issuer_uri` (String) The issuer, which the `iss` claim of a token must equal exactly. An `https` URL without a query or fragment, at most 255 characters. Can be changed in place.
-- `jwks_json` (String) The issuer's JSON Web Key Set, holding only public signing keys, at most 64 KiB. Tokens are verified against these keys, and the keys are not discovered from the issuer, so keep them current when the issuer rotates. Can be changed in place.
 - `pool` (String) The full resource name of the pool the provider belongs to, such as `cbws_sts_workload_identity_pool.ci.id`. The pool must be active. Changing this forces a new provider to be created.
 - `provider_id` (String) The short name of the provider, unique within its pool. Changing this forces a new provider to be created.
 
@@ -68,6 +65,7 @@ resource "cbws_sts_workload_identity_pool_provider" "gitlab" {
 
 - `allowed_audiences` (Set of String) The values one of which the `aud` claim of a token must hold. Left unset, the provider accepts its own resource name as the audience, with the project named by either its id or its name. Can be changed in place.
 - `attribute_condition` (String) A CEL expression over the token's claims, read as the map `assertion`. A token for which it is false is refused. Left unset, every token the issuer signed is accepted. Can be changed in place.
+- `jwks_json` (String) The issuer's JSON Web Key Set, holding only public signing keys, at most 64 KiB. Left unset, the keys are discovered from `issuer_uri` through OpenID Connect discovery, which follows the issuer's `jwks_uri`. Set it for an issuer whose keys cannot be fetched, such as a Kubernetes cluster whose API server endpoint is private. Stored keys are not discovered, so keep them current when the issuer rotates. Can be changed in place, and removing it switches the provider to discovery.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

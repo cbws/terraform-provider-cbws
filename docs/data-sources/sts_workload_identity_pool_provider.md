@@ -46,7 +46,7 @@ output "issuer" {
 - `delete_time` (String) When the provider was deleted, in RFC 3339 form. Unset unless `state` is `STATE_DELETED`.
 - `id` (String) The ID of this resource.
 - `issuer_uri` (String) The issuer, which the `iss` claim of a token must equal exactly.
-- `jwks_json` (String) The issuer's JSON Web Key Set, holding only public signing keys.
+- `jwks_json` (String) The issuer's JSON Web Key Set, holding only public signing keys. Empty when the keys are discovered from the issuer.
 - `name` (String) The full resource name of the provider, `projects/{project}/workloadIdentityPools/{pool_id}/providers/{provider_id}`.
 - `state` (String) The lifecycle state of the provider: `STATE_ACTIVE` or `STATE_DELETED`.
 - `update_time` (String) When the provider last changed, in RFC 3339 form.

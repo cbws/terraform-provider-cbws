@@ -136,11 +136,14 @@ func resourceStsWorkloadIdentityPoolProvider() *schema.Resource {
 			},
 			"jwks_json": {
 				Type:     schema.TypeString,
-				Required: true,
+				Optional: true,
 				Description: "The issuer's JSON Web Key Set, holding only public signing keys, at " +
-					"most 64 KiB. Tokens are verified against these keys, and the keys are not " +
-					"discovered from the issuer, so keep them current when the issuer rotates. Can " +
-					"be changed in place.",
+					"most 64 KiB. Left unset, the keys are discovered from `issuer_uri` through " +
+					"OpenID Connect discovery, which follows the issuer's `jwks_uri`. Set it for an " +
+					"issuer whose keys cannot be fetched, such as a Kubernetes cluster whose API " +
+					"server endpoint is private. Stored keys are not discovered, so keep them " +
+					"current when the issuer rotates. Can be changed in place, and removing it " +
+					"switches the provider to discovery.",
 				DiffSuppressFunc: structure.SuppressJsonDiff,
 			},
 			"name": {
@@ -218,10 +221,12 @@ func resourceStsWorkloadIdentityPoolProviderCreate(ctx context.Context, d *schem
 	if condition := d.Get("attribute_condition").(string); condition != "" {
 		opts = append(opts, sts.WithCreateProviderAttributeCondition(condition))
 	}
+	if jwks := d.Get("jwks_json").(string); jwks != "" {
+		opts = append(opts, sts.WithCreateProviderJWKSJSON(jwks))
+	}
 
 	provider, err := config.clientSts.CreateProvider(ctx, poolName, providerID,
-		d.Get("issuer_uri").(string), expandAttributeMapping(d.Get("attribute_mapping")),
-		d.Get("jwks_json").(string), opts...)
+		d.Get("issuer_uri").(string), expandAttributeMapping(d.Get("attribute_mapping")), opts...)
 	if err != nil {
 		if status.Code(err) != codes.AlreadyExists {
 			return fmt.Errorf("error creating workload identity provider %s: %w", providerID, err)

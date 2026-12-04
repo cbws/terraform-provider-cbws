@@ -94,7 +94,7 @@ func dataSourceStsWorkloadIdentityPoolProvider() *schema.Resource {
 			"jwks_json": {
 				Type:        schema.TypeString,
 				Computed:    true,
-				Description: "The issuer's JSON Web Key Set, holding only public signing keys.",
+				Description: "The issuer's JSON Web Key Set, holding only public signing keys. Empty when the keys are discovered from the issuer.",
 			},
 			"state": {
 				Type:        schema.TypeString,

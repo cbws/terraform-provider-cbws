@@ -191,18 +191,30 @@ func WithCreateProviderAttributeCondition(condition string) CreateProviderOption
 	return createProviderAttributeCondition(condition)
 }
 
+type createProviderJWKSJSON string
+
+func (o createProviderJWKSJSON) set(provider *pb.WorkloadIdentityProvider) {
+	provider.JwksJson = string(o)
+}
+
+// WithCreateProviderJWKSJSON stores the issuer's key set on the provider, so
+// tokens are verified against it. Left unset, the keys are discovered from the
+// issuer.
+func WithCreateProviderJWKSJSON(jwksJSON string) CreateProviderOption {
+	return createProviderJWKSJSON(jwksJSON)
+}
+
 // CreateProvider creates a provider in a pool, which must be active.
 //
-// issuerURI, mapping and jwksJSON are required by the server, which is why they
-// are arguments rather than options.
+// issuerURI and mapping are required by the server, which is why they are
+// arguments rather than options.
 func (c *Client) CreateProvider(
-	ctx context.Context, poolName, providerID, issuerURI string, mapping *pb.AttributeMapping, jwksJSON string,
+	ctx context.Context, poolName, providerID, issuerURI string, mapping *pb.AttributeMapping,
 	opts ...CreateProviderOption,
 ) (Provider, error) {
 	provider := &pb.WorkloadIdentityProvider{
 		IssuerUri:        issuerURI,
 		AttributeMapping: mapping,
-		JwksJson:         jwksJSON,
 	}
 	for _, opt := range opts {
 		opt.set(provider)
@@ -283,6 +295,8 @@ func (o updateProviderJWKSJSON) set(request *pb.UpdateWorkloadIdentityProviderRe
 	request.UpdateMask.Paths = append(request.UpdateMask.Paths, "jwks_json")
 }
 
+// WithUpdateProviderJWKSJSON changes the stored key set. An empty string
+// clears it, so the keys are discovered from the issuer from then on.
 func WithUpdateProviderJWKSJSON(jwksJSON string) UpdateProviderOption {
 	return updateProviderJWKSJSON(jwksJSON)
 }

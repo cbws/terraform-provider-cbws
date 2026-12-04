@@ -126,6 +126,37 @@ func TestAccStsWorkloadIdentityPoolProvider_create(t *testing.T) {
 	})
 }
 
+// TestAccStsWorkloadIdentityPoolProvider_discovery covers a provider without a
+// stored key set, reached by removing jwks_json from an existing provider. The
+// issuer has to publish its keys, which gitlab.com does.
+func TestAccStsWorkloadIdentityPoolProvider_discovery(t *testing.T) {
+	t.Parallel()
+
+	poolID := fmt.Sprintf("%s-%d", testPrefix, randInt(t))
+	const name = "cbws_sts_workload_identity_pool_provider.acceptance"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: testAccProviders,
+		CheckDestroy:      testAccCheckStsWorkloadIdentityPoolProviderSoftDeleted,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStsWorkloadIdentityPoolProviderWithJWKS(poolID, "https://gitlab.com", "assertion.sub", testAccJWKS),
+				Check:  resource.TestCheckResourceAttr(name, "jwks_json", testAccJWKS),
+			},
+			{
+				Config: testAccStsWorkloadIdentityPoolProviderWithJWKS(poolID, "https://gitlab.com", "assertion.sub", ""),
+				Check:  resource.TestCheckResourceAttr(name, "jwks_json", ""),
+			},
+			{
+				ResourceName:      name,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func testAccCheckStsWorkloadIdentityPoolProviderExists(r string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[r]
@@ -173,6 +204,17 @@ func testAccCheckStsWorkloadIdentityPoolProviderSoftDeleted(s *terraform.State) 
 }
 
 func testAccStsWorkloadIdentityPoolProvider(poolID, issuerURI, subject string) string {
+	return testAccStsWorkloadIdentityPoolProviderWithJWKS(poolID, issuerURI, subject, testAccJWKS)
+}
+
+// testAccStsWorkloadIdentityPoolProviderWithJWKS leaves jwks_json out of the
+// configuration when jwks is empty, so STS discovers the keys from the issuer.
+func testAccStsWorkloadIdentityPoolProviderWithJWKS(poolID, issuerURI, subject, jwks string) string {
+	jwksLine := ""
+	if jwks != "" {
+		jwksLine = fmt.Sprintf("jwks_json   = %q", jwks)
+	}
+
 	return fmt.Sprintf(`
 resource "cbws_sts_workload_identity_pool" "acceptance" {
   pool_id = "%s"
@@ -182,11 +224,11 @@ resource "cbws_sts_workload_identity_pool_provider" "acceptance" {
   pool        = cbws_sts_workload_identity_pool.acceptance.id
   provider_id = "acceptance"
   issuer_uri  = "%s"
-  jwks_json   = %q
+  %s
 
   attribute_mapping {
     subject = "%s"
   }
 }
-`, poolID, issuerURI, testAccJWKS, subject)
+`, poolID, issuerURI, jwksLine, subject)
 }

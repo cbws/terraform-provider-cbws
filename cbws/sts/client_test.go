@@ -202,7 +202,8 @@ func TestCreateProviderSendsTheRequiredFieldsAndOptions(t *testing.T) {
 	mapping := &pb.AttributeMapping{Subject: "assertion.sub"}
 
 	if _, err := client.CreateProvider(context.Background(), poolName, "gitlab",
-		"https://gitlab.com", mapping, `{"keys":[]}`,
+		"https://gitlab.com", mapping,
+		WithCreateProviderJWKSJSON(`{"keys":[]}`),
 		WithCreateProviderAllowedAudiences([]string{"sts.cbws.cloud"}),
 		WithCreateProviderAttributeCondition("assertion.ref_protected == 'true'"),
 	); err != nil {

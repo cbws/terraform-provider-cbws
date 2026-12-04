@@ -156,6 +156,56 @@ func TestWorkloadIdentityPoolProviderLifecycle(t *testing.T) {
 	}
 }
 
+// TestWorkloadIdentityPoolProviderWithoutJWKS pins that a provider can be
+// created without a key set, which leaves STS to discover the keys.
+func TestWorkloadIdentityPoolProviderWithoutJWKS(t *testing.T) {
+	fake, config := newFakeStsService(t)
+	fake.pools[testWorkloadIdentityPool] = &stspb.WorkloadIdentityPool{
+		Name:  testWorkloadIdentityPool,
+		State: stspb.WorkloadIdentityPool_STATE_ACTIVE,
+	}
+
+	r := resourceStsWorkloadIdentityPoolProvider()
+	raw := rawProvider()
+	delete(raw, "jwks_json")
+
+	state := applyK8s(t, r, nil, raw, config)
+	if got := fake.providers[testWorkloadIdentityProvider].JwksJson; got != "" {
+		t.Errorf("created with jwks_json %q, want none", got)
+	}
+	if got := state.Attributes["jwks_json"]; got != "" {
+		t.Errorf("jwks_json after create = %q, want empty", got)
+	}
+}
+
+// TestWorkloadIdentityPoolProviderJWKSRemoved pins that removing jwks_json from
+// the configuration clears the stored key set, rather than leaving it in place
+// because the new value is empty.
+func TestWorkloadIdentityPoolProviderJWKSRemoved(t *testing.T) {
+	fake, config := newFakeStsService(t)
+	fake.pools[testWorkloadIdentityPool] = &stspb.WorkloadIdentityPool{
+		Name:  testWorkloadIdentityPool,
+		State: stspb.WorkloadIdentityPool_STATE_ACTIVE,
+	}
+
+	r := resourceStsWorkloadIdentityPoolProvider()
+	raw := rawProvider()
+
+	state := applyK8s(t, r, nil, raw, config)
+	if got := fake.providers[testWorkloadIdentityProvider].JwksJson; got == "" {
+		t.Fatal("created without the configured jwks_json")
+	}
+
+	delete(raw, "jwks_json")
+	state = applyK8s(t, r, state, raw, config)
+	if got := fake.providers[testWorkloadIdentityProvider].JwksJson; got != "" {
+		t.Errorf("jwks_json after removal = %q, want it cleared", got)
+	}
+	if got := state.Attributes["jwks_json"]; got != "" {
+		t.Errorf("jwks_json in state after removal = %q, want empty", got)
+	}
+}
+
 // TestWorkloadIdentityPoolProviderJWKSDiffSuppressesSemanticEquality pins that
 // a JWKS written back with different formatting, but the same keys, plans
 // clean, so that a value echoed by a different JSON encoder does not loop a
