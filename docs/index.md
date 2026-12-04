@@ -15,20 +15,10 @@ as a service account without a key file.
 ## Installation
 
 The provider is published to the CBWS container registry as an OCI artifact.
-OpenTofu 1.10 and later can install it from there. Terraform cannot install a
-provider from an OCI registry.
+OpenTofu 1.10 and later can install it from there, without signing in.
+Terraform cannot install a provider from an OCI registry.
 
-Access to the registry is restricted at the moment. To install the provider, you
-must have the `services/registry.cbws.cloud/roles/reader` role on the
-`cbws-terraform-provider` project.
-
-1. Sign in to the registry with your CBWS credentials:
-
-    ```bash
-    cbws accounts configure-docker
-    ```
-
-2. Add this block to your OpenTofu CLI configuration (`~/.tofurc`):
+1. Add this block to your OpenTofu CLI configuration (`~/.tofurc`):
 
     ```hcl
     provider_installation {
@@ -42,7 +32,7 @@ must have the `services/registry.cbws.cloud/roles/reader` role on the
     }
     ```
 
-3. Declare the provider in your configuration:
+2. Declare the provider in your configuration:
 
     ```hcl
     terraform {
@@ -54,9 +44,9 @@ must have the `services/registry.cbws.cloud/roles/reader` role on the
     }
     ```
 
-4. Run `tofu init`.
+3. Run `tofu init`.
 
-Only `linux/amd64` and `linux/arm64` builds are published.
+Builds are published for Linux and macOS (`amd64` and `arm64`) and for Windows (`amd64`).
 
 ## Credentials
 
