@@ -1,0 +1,34 @@
+name: Go
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  # The nightly run builds against the newest go.cbws.cloud/api, as a release does, so a tree that
+  # no longer builds against it shows up before the next release is refused.
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Looked up in the repository rather than through the module proxy, whose list of versions
+      # lags a new tag.
+      - name: Take the newest go.cbws.cloud/api
+        if: github.event_name == 'schedule'
+        run: |
+          GOPROXY=direct go get go.cbws.cloud/api@latest
+          go mod tidy
+      - run: go build ./...
+      - run: go vet ./...
+      # Unit tests only. The acceptance tests skip themselves without TF_ACC.
+      - run: go test ./...
