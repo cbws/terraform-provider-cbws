@@ -231,6 +231,7 @@ func ResourceMapWithErrors() (map[string]*schema.Resource, error) {
 		internal,
 		map[string]*schema.Resource{
 			"cbws_compute_machine":             resourceComputeMachine(),
+			"cbws_folder":                      resourceFolder(),
 			"cbws_project":                     resourceProject(),
 			"cbws_project_iam_binding":         iamBindingResource(projectIAMParent()),
 			"cbws_project_iam_member":          iamMemberResource(projectIAMParent()),

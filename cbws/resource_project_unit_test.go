@@ -10,6 +10,34 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// parent moves the project via MoveProject rather than forcing a replacement.
+func TestResourceProjectParentIsUpdatable(t *testing.T) {
+	if resourceProject().Schema["parent"].ForceNew {
+		t.Error("parent must not be ForceNew: MoveProject can change it in place")
+	}
+}
+
+// TestCreateParent checks that a folder parent is created in directly, and
+// that anything else creates the project in its organization.
+func TestCreateParent(t *testing.T) {
+	const organization = "3f0c5a4e-7f1b-4c43-9a55-2d1d1f6f8b10"
+	const folder = "folders/7d1e2b9a-4c3f-4e8a-9b6d-1a2b3c4d5e6f"
+
+	for parent, want := range map[string]string{
+		"":                              organizationParent(organization),
+		"organizations/" + organization: organizationParent(organization),
+		folder:                          folder,
+	} {
+		d := schema.TestResourceDataRaw(t, resourceProject().Schema, map[string]interface{}{
+			"project": "my-project",
+			"parent":  parent,
+		})
+		if got := createParent(d, organization); got != want {
+			t.Errorf("createParent with parent %q = %q, want %q", parent, got, want)
+		}
+	}
+}
+
 // TestOrganizationParent checks that the projects API definition still names the
 // service its parents belong to. Without the resource reference the parent
 // would lose its host and every project create would fail.

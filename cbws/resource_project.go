@@ -37,32 +37,9 @@ func organizationParent(organization string) string {
 	return fmt.Sprintf("//%s/organizations/%s", organizationService, organization)
 }
 
-// The internal build's part of cbws_project: the `parent` argument, which moves
-// the project between folders. Folders are not offered to customers, so
-// resource_project_internal.go sets these and the published source leaves them
-// nil.
-var (
-	internalProjectSchema  func() map[string]*schema.Schema
-	internalProjectCreated crudFunc
-	internalProjectUpdate  crudFunc
-	internalProjectRead    func(d *schema.ResourceData, p *projectspb.Project)
-)
-
 // resourceProject returns a *schema.Resource that allows a customer
 // to declare a CBWS Project resource.
 func resourceProject() *schema.Resource {
-	r := resourceProjectPublic()
-
-	if internalBuild && internalProjectSchema != nil {
-		for name, attribute := range internalProjectSchema() {
-			r.Schema[name] = attribute
-		}
-	}
-
-	return r
-}
-
-func resourceProjectPublic() *schema.Resource {
 	return &schema.Resource{
 		SchemaVersion: 1,
 
@@ -119,6 +96,21 @@ func resourceProjectPublic() *schema.Resource {
 				Description: "The organization that owns the project. Defaults to the provider's " +
 					"`organization`. Changing this forces a new project to be created.",
 			},
+			// Mutable, like display_name: MoveProject lets a project move to a
+			// different folder, or out to its organization directly, within the
+			// organization it already belongs to. The server, not this provider,
+			// refuses a destination in another organization.
+			"parent": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validateFolderParent(),
+				Description: "The direct parent of the project, `organizations/{organization}` or " +
+					"`folders/{folder}`. Defaults to `organization`. A folder must be in " +
+					"`organization`. Can be changed in place, which moves the project; the server " +
+					"refuses a destination outside `organization`, since a project cannot change " +
+					"which organization it belongs to.",
+			},
 			"unique_id": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -126,6 +118,18 @@ func resourceProjectPublic() *schema.Resource {
 			},
 		},
 	}
+}
+
+// createParent is the parent CreateProject takes for d: the folder in
+// `parent` when it names one, and otherwise the organization. CreateProject
+// takes a folder in its short form, but an organization only as its full
+// resource name.
+func createParent(d *schema.ResourceData, organization string) string {
+	if parent := d.Get("parent").(string); strings.HasPrefix(parent, "folders/") {
+		return parent
+	}
+
+	return organizationParent(organization)
 }
 
 func resourceProjectCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
@@ -139,7 +143,7 @@ func resourceProjectCreate(ctx context.Context, d *schema.ResourceData, meta int
 	if err != nil {
 		return err
 	}
-	parent := organizationParent(organization)
+	parent := createParent(d, organization)
 	options := []v1alpha2.CreateProjectOption{}
 	if _, ok := d.GetOk("display_name"); ok {
 		options = append(options, v1alpha2.WithCreateProjectDisplayName(d.Get("display_name").(string)))
@@ -150,12 +154,6 @@ func resourceProjectCreate(ctx context.Context, d *schema.ResourceData, meta int
 	}
 
 	d.SetId(project.Name)
-
-	if internalBuild && internalProjectCreated != nil {
-		if err := internalProjectCreated(ctx, d, meta); err != nil {
-			return err
-		}
-	}
 
 	err = resourceProjectRead(ctx, d, meta)
 	if err != nil {
@@ -190,16 +188,13 @@ func resourceProjectRead(ctx context.Context, d *schema.ResourceData, meta inter
 	_ = d.Set("display_name", p.DisplayName)
 	_ = d.Set("organization", strings.Split(p.Organization, "/")[1])
 	_ = d.Set("unique_id", p.UniqueId)
-
-	if internalBuild && internalProjectRead != nil {
-		internalProjectRead(d, p)
-	}
+	_ = d.Set("parent", p.Parent)
 
 	return nil
 }
 
-// resourceProjectUpdate changes a project's display name in place, and in the
-// internal build its parent.
+// resourceProjectUpdate changes a project's display name and its parent in
+// place.
 //
 // Those are the only fields the API lets a project change: name, organization
 // and unique_id are all identity or output, so every other attribute stays
@@ -238,9 +233,12 @@ func resourceProjectUpdate(ctx context.Context, d *schema.ResourceData, meta int
 		}
 	}
 
-	if internalBuild && internalProjectUpdate != nil {
-		if err := internalProjectUpdate(ctx, d, meta); err != nil {
-			return err
+	if d.HasChange("parent") {
+		destination := d.Get("parent").(string)
+		log.Printf("[DEBUG]: Moving project %s to %s", d.Id(), destination)
+
+		if _, err := config.clientProjects.MoveProject(ctx, d.Get("project").(string), destination, ""); err != nil {
+			return errwrap.Wrapf(fmt.Sprintf("Error when moving project %s to %s: {{err}}", d.Id(), destination), err)
 		}
 	}
 

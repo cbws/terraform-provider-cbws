@@ -36,6 +36,7 @@ resource "cbws_project_service" "compute" {
 
 - `display_name` (String) A human-readable name for the project, at most 255 characters. Can be changed in place.
 - `organization` (String) The organization that owns the project. Defaults to the provider's `organization`. Changing this forces a new project to be created.
+- `parent` (String) The direct parent of the project, `organizations/{organization}` or `folders/{folder}`. Defaults to `organization`. A folder must be in `organization`. Can be changed in place, which moves the project; the server refuses a destination outside `organization`, since a project cannot change which organization it belongs to.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

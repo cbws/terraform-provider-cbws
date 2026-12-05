@@ -8,6 +8,7 @@ nav:
       - "Running the provider with workload identity": guides/workload-identity.md
   - Resource reference:
       - cbws_compute_machine: resources/compute_machine.md
+      - cbws_folder: resources/folder.md
       - cbws_k8s_cluster: resources/k8s_cluster.md
       - cbws_k8s_node_pool: resources/k8s_node_pool.md
       - cbws_project: resources/project.md
