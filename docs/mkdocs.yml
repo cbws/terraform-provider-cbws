@@ -7,11 +7,14 @@ nav:
       - "Connecting the Kubernetes provider to a CBWS cluster": guides/kubernetes-provider.md
       - "Running the provider with workload identity": guides/workload-identity.md
   - Resource reference:
+      - cbws_billing_account: resources/billing_account.md
       - cbws_compute_machine: resources/compute_machine.md
       - cbws_folder: resources/folder.md
+      - cbws_folder_billing_info: resources/folder_billing_info.md
       - cbws_k8s_cluster: resources/k8s_cluster.md
       - cbws_k8s_node_pool: resources/k8s_node_pool.md
       - cbws_project: resources/project.md
+      - cbws_project_billing_info: resources/project_billing_info.md
       - cbws_project_iam_binding: resources/project_iam_binding.md
       - cbws_project_iam_member: resources/project_iam_member.md
       - cbws_project_iam_policy: resources/project_iam_policy.md
@@ -35,6 +38,8 @@ nav:
       - cbws_vpc_vpc_iam_policy: resources/vpc_vpc_iam_policy.md
   - Data source reference:
       - cbws_accounts_access_token: data-sources/accounts_access_token.md
+      - cbws_billing_account: data-sources/billing_account.md
+      - cbws_billing_accounts: data-sources/billing_accounts.md
       - cbws_compute_image: data-sources/compute_image.md
       - cbws_compute_images: data-sources/compute_images.md
       - cbws_compute_machine_type: data-sources/compute_machine_type.md
@@ -46,6 +51,7 @@ nav:
       - cbws_k8s_node_pools: data-sources/k8s_node_pools.md
       - cbws_k8s_nodes: data-sources/k8s_nodes.md
       - cbws_project: data-sources/project.md
+      - cbws_project_billing_info: data-sources/project_billing_info.md
       - cbws_project_iam_allowed_permissions: data-sources/project_iam_allowed_permissions.md
       - cbws_project_iam_policy: data-sources/project_iam_policy.md
       - cbws_registry_image: data-sources/registry_image.md

@@ -7,7 +7,8 @@ description: |-
 # cbws Provider
 
 Manages resources on [CBWS](https://cbws.cloud), covering projects and the
-services enabled on them, IAM policies, compute machines, VPC networks,
+services enabled on them, billing accounts and which account a project or
+folder is billed against, IAM policies, compute machines, VPC networks,
 Kubernetes clusters, the container registry, service accounts and their keys,
 and the workload identity pools and providers that let an external workload act
 as a service account without a key file.
@@ -139,6 +140,7 @@ provider "cbws" {
 ### Optional
 
 - `access_token` (String) A short-lived OAuth2 access token to use instead of credentials. Defaults to $CBWS_ACCESS_TOKEN, the same variable cbws-cli reads. Takes precedence over `credentials`.
+- `billing_endpoint` (String) Override the billing service endpoint, which serves billing accounts and billing info. This is a gRPC target, for example "billing.example.com:443" or "dns:///billing.example.com:443". Defaults to dns:///billing.cbws.cloud:443.
 - `compute_endpoint` (String) Override the Compute service endpoint. This is a gRPC target, for example "compute.example.com:443" or "dns:///compute.example.com:443". Defaults to the SDK's own compute endpoint.
 - `credentials` (String) Path to a service account key file, or the key JSON itself. Either can instead be an external account configuration (`"type": "external_account"`), which exchanges a token from another platform, such as a GitLab CI ID token, for one through a workload identity pool provider. Defaults to $CBWS_CREDENTIALS. When unset, the SDK's own resolution order applies: $CLOUDBEAR_CREDENTIALS, then $CBWS_CREDENTIALS, then ~/.config/cbws/credentials.json, then the cbws-cli config, then the CBWS metadata service.
 - `iam_endpoint` (String) Override the IAM service endpoint. This is a gRPC target, for example "iam.example.com:443" or "dns:///iam.example.com:443". Defaults to iam.cbws.cloud:443.

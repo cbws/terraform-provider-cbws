@@ -8,7 +8,8 @@ there, so pull requests here cannot be merged directly; open an issue instead.
 
 ## What it manages
 
-Folders, projects and the services enabled on them, service accounts and their keys, virtual machines,
+Folders, projects and the services enabled on them, billing accounts and which account a project or
+folder is billed against, service accounts and their keys, virtual machines,
 subnets, Kubernetes node pools, container registry repositories, and workload identity pools and
 their providers. VPCs, private networks and Kubernetes clusters cannot be created through the API,
 so they are imported and then managed from here.

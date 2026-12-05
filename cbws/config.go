@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/logging"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/mitchellh/go-homedir"
+	billingsdk "go.cbws.cloud/sdk/cbws/billing/v1alpha1"
 	projects "go.cbws.cloud/sdk/cbws/projects/v1alpha1"
 	registrysdk "go.cbws.cloud/sdk/cbws/registry/v1alpha1"
 	vpcsdk "go.cbws.cloud/sdk/cbws/vpc/v1alpha1"
@@ -52,6 +53,7 @@ type Config struct {
 	K8sEndpoint          string
 	RegistryEndpoint     string
 	StsEndpoint          string
+	BillingEndpoint      string
 
 	// client is the oauth2 HTTP client. Almost everything here speaks gRPC, so
 	// this exists for the one thing that does not: the OIDC userinfo endpoint,
@@ -80,6 +82,7 @@ type Config struct {
 	clientK8s          *k8s.Client
 	clientRegistry     *registrysdk.Client
 	clientSts          *sts.Client
+	clientBilling      *billingsdk.Client
 
 	// internal is what only the internal build needs, such as the clients of
 	// APIs whose protos are not public. Its type is declared in
@@ -197,6 +200,12 @@ func (c *Config) LoadAndValidate(ctx context.Context) error {
 
 	log.Printf("[INFO] Instantiating security token service client")
 	c.clientSts, err = sts.NewClient(ctx, c.clientOptions(c.StsEndpoint)...)
+	if err != nil {
+		return err
+	}
+
+	log.Printf("[INFO] Instantiating billing client")
+	c.clientBilling, err = billingsdk.NewClient(ctx, c.clientOptions(c.BillingEndpoint)...)
 	if err != nil {
 		return err
 	}

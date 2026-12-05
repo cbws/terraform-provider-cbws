@@ -182,6 +182,13 @@ func Provider() *schema.Provider {
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_STS_ENDPOINT"}, nil),
 				Description: "Override the security token service endpoint, which serves workload identity pools and providers. This is a gRPC target, for example \"sts.example.com:443\" or \"dns:///sts.example.com:443\". Defaults to dns:///sts.cbws.cloud:443.",
 			},
+
+			"billing_endpoint": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_BILLING_ENDPOINT"}, nil),
+				Description: "Override the billing service endpoint, which serves billing accounts and billing info. This is a gRPC target, for example \"billing.example.com:443\" or \"dns:///billing.example.com:443\". Defaults to dns:///billing.cbws.cloud:443.",
+			},
 		},
 
 		DataSourcesMap: DataSourceMap(),
@@ -230,8 +237,11 @@ func ResourceMapWithErrors() (map[string]*schema.Resource, error) {
 	return mergeResourceMaps(
 		internal,
 		map[string]*schema.Resource{
+			"cbws_billing_account":             resourceBillingAccount(),
 			"cbws_compute_machine":             resourceComputeMachine(),
 			"cbws_folder":                      resourceFolder(),
+			"cbws_folder_billing_info":         resourceBillingInfo(folderBillingInfoParent()),
+			"cbws_project_billing_info":        resourceBillingInfo(projectBillingInfoParent()),
 			"cbws_project":                     resourceProject(),
 			"cbws_project_iam_binding":         iamBindingResource(projectIAMParent()),
 			"cbws_project_iam_member":          iamMemberResource(projectIAMParent()),
@@ -294,6 +304,9 @@ func DataSourceMapWithErrors() (map[string]*schema.Resource, error) {
 		internal,
 		map[string]*schema.Resource{
 			"cbws_accounts_access_token":                dataSourceAccountsAccessToken(),
+			"cbws_billing_account":                      dataSourceBillingAccount(),
+			"cbws_billing_accounts":                     dataSourceBillingAccounts(),
+			"cbws_project_billing_info":                 dataSourceProjectBillingInfo(),
 			"cbws_compute_image":                        dataSourceComputeImage(),
 			"cbws_compute_images":                       dataSourceComputeImages(),
 			"cbws_compute_machine_type":                 dataSourceComputeMachineType(),
@@ -342,6 +355,7 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		K8sEndpoint:          d.Get("k8s_endpoint").(string),
 		RegistryEndpoint:     d.Get("registry_endpoint").(string),
 		StsEndpoint:          d.Get("sts_endpoint").(string),
+		BillingEndpoint:      d.Get("billing_endpoint").(string),
 	}
 
 	if internalBuild && configureInternal != nil {
