@@ -2,6 +2,7 @@ package cbws
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -13,16 +14,16 @@ import (
 	computepb "go.cbws.cloud/api/compute/v1alpha1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
 // resourceComputeMachine returns a *schema.Resource for a virtual machine in
 // the compute service.
 //
-// UpdateContext carries exactly one attribute, `type`, which it applies with
-// ResizeMachine. Everything else is either ForceNew or Computed. Note that
-// UpdateMachine is not the RPC behind this: compute returns Unimplemented for
-// it, and the fields it would carry (`labels`) are not read on create or
-// returned on get either, so there is nothing for it to do yet.
+// UpdateContext carries two attributes. `type` is applied with ResizeMachine,
+// and `service_account` with UpdateMachine, which compute serves for that field
+// alone and only on a stopped machine. Everything else is either ForceNew,
+// Computed, or `allow_stopping_for_update`, which only steers the update.
 func resourceComputeMachine() *schema.Resource {
 	return &schema.Resource{
 		SchemaVersion: 1,
@@ -174,6 +175,33 @@ func resourceComputeMachine() *schema.Resource {
 					"platform delivers the keys to a machine that also has `userdata` yet; when you " +
 					"need both, put the keys in the user data instead.",
 			},
+			// No ValidateFunc, for the same reason as hostname: compute validates the
+			// email and checks actAs on the account, and only it knows which
+			// accounts exist.
+			"service_account": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: "The email of the service account the machine runs as, for example " +
+					"`my-account@my-project.iam-sa.cbws.xyz`. Software on the machine gets access " +
+					"tokens for it from the metadata service. Unset means the machine runs as no " +
+					"service account. Setting it requires `iam.cbws.xyz/ServiceAccount/actAs` on the " +
+					"account. The platform changes it only on a **stopped** machine, so changing or " +
+					"removing it on a running machine fails unless `allow_stopping_for_update` is " +
+					"`true`. A machine that already runs as an account and is imported without this " +
+					"attribute in its configuration plans removing the account.",
+			},
+			// Only steers how an update is applied. The API has no such field, so
+			// Read never sets it and an import starts from its default.
+			"allow_stopping_for_update": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Default:  false,
+				Description: "Whether Terraform may stop a running machine to change " +
+					"`service_account`, and start it again afterwards. Defaults to `false`, in " +
+					"which case such a change on a running machine fails and the machine keeps " +
+					"running. A machine that is already stopped is changed without this and left " +
+					"stopped.",
+			},
 			// Named address rather than ipv4_address because that is the API's
 			// name for it, and renaming it would break every config that reads it.
 			"address": {
@@ -239,6 +267,8 @@ func resourceComputeMachineCreate(ctx context.Context, d *schema.ResourceData, m
 			Hostname: d.Get("hostname").(string),
 			Userdata: d.Get("userdata").(string),
 			SshKeys:  sshKeys,
+			// Empty asks for no service account, which is also the API's default.
+			ServiceAccount: d.Get("service_account").(string),
 		},
 	})
 	if err != nil {
@@ -323,6 +353,7 @@ func resourceComputeMachineRead(ctx context.Context, d *schema.ResourceData, met
 	// Read back rather than left to config alone, so drift is detected. It is
 	// ForceNew, so a difference plans a replacement.
 	_ = d.Set("hostname", p.Hostname)
+	_ = d.Set("service_account", p.ServiceAccount)
 
 	// userdata and ssh_keys are deliberately not set. Both are INPUT_ONLY, so the
 	// response always holds them empty, and writing that into state would make
@@ -332,11 +363,14 @@ func resourceComputeMachineRead(ctx context.Context, d *schema.ResourceData, met
 	return nil
 }
 
-// resourceComputeMachineUpdate applies a change to `type` with ResizeMachine.
+// resourceComputeMachineUpdate applies a change to `service_account` with
+// UpdateMachine and a change to `type` with ResizeMachine.
 //
-// It is only ever reached for a same-zone type change: CustomizeDiff has
-// already turned a zone change into a replacement, and no other attribute is
-// mutable.
+// A type change only ever arrives here within a zone: CustomizeDiff has already
+// turned a zone change into a replacement.
+//
+// The service account goes first, so that a refusal, from compute or for want
+// of allow_stopping_for_update, fails the apply before a slow resize has run.
 //
 // The read at the end is what keeps a resize honest. Compute persists the new
 // machine type only once the server reports ACTIVE, so a resize that fails in
@@ -347,6 +381,20 @@ func resourceComputeMachineRead(ctx context.Context, d *schema.ResourceData, met
 // the only thing consulted.
 func resourceComputeMachineUpdate(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	config := meta.(*Config)
+
+	// On an error the SDK records the planned values in state unless partial
+	// mode is on, which would record a refused service account change as
+	// applied, and a plan with -refresh=false would then find nothing to do.
+	// Partial mode keeps the prior state instead. It is turned off before the
+	// read at the end, because in partial mode the values Read sets are not
+	// recorded either.
+	d.Partial(true)
+
+	if d.HasChange("service_account") {
+		if err := updateComputeMachineServiceAccount(ctx, d, config); err != nil {
+			return err
+		}
+	}
 
 	if d.HasChange("type") {
 		machineType := d.Get("type").(string)
@@ -369,7 +417,92 @@ func resourceComputeMachineUpdate(ctx context.Context, d *schema.ResourceData, m
 		}
 	}
 
+	d.Partial(false)
+
 	return resourceComputeMachineRead(ctx, d, meta)
+}
+
+// updateComputeMachineServiceAccount changes the service account a machine runs
+// as. Compute accepts the change only on a stopped machine and refuses it with
+// the reason MACHINE_NOT_STOPPED otherwise.
+//
+// Without allow_stopping_for_update the call goes straight to compute, which is
+// the authority on whether the machine counts as stopped. With it, a machine
+// that is not stopped is stopped first and started again afterwards, also when
+// the change itself fails, so the apply leaves the machine running as it found
+// it. A machine that was already stopped stays stopped.
+//
+// Each call takes its own idempotency key from ctx, which carries none.
+// Compute adopts the key as the operation's id, so a key shared by the stop
+// and the update would answer the update with the stop's operation.
+func updateComputeMachineServiceAccount(ctx context.Context, d *schema.ResourceData, config *Config) error {
+	client := config.clientCompute.UnderlyingClient()
+	budget := d.Timeout(schema.TimeoutUpdate)
+	serviceAccount := d.Get("service_account").(string)
+
+	restart := false
+	if d.Get("allow_stopping_for_update").(bool) {
+		machine, err := client.GetMachine(ctx, &computepb.GetMachineRequest{Name: d.Id()})
+		if err != nil {
+			return fmt.Errorf("error reading machine %s before changing its service account: %w", d.Id(), err)
+		}
+
+		if machine.State != computepb.Machine_STATE_TERMINATED {
+			log.Printf("[DEBUG]: Stopping machine %s to change its service account", d.Id())
+
+			stopCtx := withIdempotencyKey(ctx)
+			operation, err := client.StopMachine(stopCtx, &computepb.StopMachineRequest{Name: d.Id()})
+			if err != nil {
+				return fmt.Errorf("error stopping machine %s to change its service account: %w", d.Id(), err)
+			}
+			if _, err := waitForOperation(stopCtx, config.clientCompute.Longrunning(), operation,
+				budget, fmt.Sprintf("stop of machine %s", d.Id())); err != nil {
+				return err
+			}
+
+			restart = true
+		}
+	}
+
+	log.Printf("[DEBUG]: Setting the service account of machine %s to %q", d.Id(), serviceAccount)
+
+	updateCtx := withIdempotencyKey(ctx)
+	err := func() error {
+		operation, err := client.UpdateMachine(updateCtx, &computepb.UpdateMachineRequest{
+			Machine: &computepb.Machine{
+				Name:           d.Id(),
+				ServiceAccount: serviceAccount,
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"service_account"}},
+		})
+		if err != nil {
+			return fmt.Errorf("error changing the service account of machine %s: %w", d.Id(), err)
+		}
+
+		_, err = waitForOperation(updateCtx, config.clientCompute.Longrunning(), operation,
+			budget, fmt.Sprintf("service account change of machine %s", d.Id()))
+
+		return err
+	}()
+
+	if !restart {
+		return err
+	}
+
+	log.Printf("[DEBUG]: Starting machine %s after changing its service account", d.Id())
+
+	startCtx := withIdempotencyKey(ctx)
+	operation, startErr := client.StartMachine(startCtx, &computepb.StartMachineRequest{Name: d.Id()})
+	if startErr == nil {
+		_, startErr = waitForOperation(startCtx, config.clientCompute.Longrunning(), operation,
+			budget, fmt.Sprintf("start of machine %s", d.Id()))
+	}
+	if startErr != nil {
+		startErr = fmt.Errorf("error starting machine %s again after stopping it to change its service account: %w",
+			d.Id(), startErr)
+	}
+
+	return errors.Join(err, startErr)
 }
 
 func resourceComputeMachineDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
@@ -452,6 +585,11 @@ func machineTypeZone(machineType string) string {
 }
 
 func resourceComputeMachineImportState(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+	// An import does not apply schema defaults, and Read never sets this, so
+	// without it the imported state would lack an attribute that every applied
+	// state holds.
+	_ = d.Set("allow_stopping_for_update", false)
+
 	err := resourceComputeMachineRead(ctx, d, meta)
 	if err != nil {
 		return nil, err

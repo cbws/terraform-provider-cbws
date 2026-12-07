@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +111,32 @@ func TestComputeMachine_createInputsAreComputed(t *testing.T) {
 		if !f.ForceNew {
 			t.Errorf("%s must be ForceNew: it only takes effect when the machine is built", attr)
 		}
+	}
+}
+
+// TestComputeMachine_serviceAccountIsUpdatable pins that a service account
+// change is an update. ForceNew would replace the machine, losing its disk and
+// its address, for a change compute makes in place.
+func TestComputeMachine_serviceAccountIsUpdatable(t *testing.T) {
+	s := resourceComputeMachine().Schema
+
+	for _, attr := range []string{"service_account", "allow_stopping_for_update"} {
+		f, ok := s[attr]
+		if !ok {
+			t.Fatalf("%s is missing from the cbws_compute_machine schema", attr)
+		}
+		if !f.Optional {
+			t.Errorf("%s must be Optional", attr)
+		}
+		if f.ForceNew {
+			t.Errorf("%s must not be ForceNew: changing it must not replace the machine", attr)
+		}
+	}
+
+	// Not Computed, so that removing the attribute from a config detaches the
+	// account rather than keeping it.
+	if s["service_account"].Computed {
+		t.Error("service_account must not be Computed")
 	}
 }
 
@@ -296,6 +323,69 @@ func TestAccComputeMachine_resize(t *testing.T) {
 	})
 }
 
+// TestAccComputeMachine_serviceAccount covers the service account on create and
+// on update. Compute changes it only on a stopped machine, so a change to a
+// running machine has to be refused without allow_stopping_for_update and
+// applied with it, leaving the machine running again.
+//
+// The refused step also checks that the refusal leaves the prior account in
+// state, since the step after it has to plan the same change again.
+func TestAccComputeMachine_serviceAccount(t *testing.T) {
+	t.Parallel()
+
+	pid := getTestProjectFromEnv()
+	suffix := randInt(t)
+	name := fmt.Sprintf("%s-%d", testPrefix, suffix)
+	first := fmt.Sprintf("%s-%d-a", testPrefix, suffix)
+	second := fmt.Sprintf("%s-%d-b", testPrefix, suffix)
+	firstEmail := fmt.Sprintf("%s@%s.iam-sa.cbws.xyz", first, pid)
+	secondEmail := fmt.Sprintf("%s@%s.iam-sa.cbws.xyz", second, pid)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: testAccProviders,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeMachine_serviceAccount(name, first, second, "first", false),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeMachineExists("cbws_compute_machine.test", pid, name),
+					resource.TestCheckResourceAttr("cbws_compute_machine.test", "service_account", firstEmail),
+				),
+			},
+			{
+				Config:      testAccComputeMachine_serviceAccount(name, first, second, "second", false),
+				ExpectError: regexp.MustCompile(`MACHINE_NOT_STOPPED`),
+			},
+			{
+				Config: testAccComputeMachine_serviceAccount(name, first, second, "second", true),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeMachineExists("cbws_compute_machine.test", pid, name),
+					resource.TestCheckResourceAttr("cbws_compute_machine.test", "service_account", secondEmail),
+					// Started again after the stop the change needed.
+					resource.TestCheckResourceAttr("cbws_compute_machine.test", "state", "STATE_RUNNING"),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("cbws_compute_machine.test",
+							plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config:   testAccComputeMachine_serviceAccount(name, first, second, "second", true),
+				PlanOnly: true,
+			},
+			{
+				ResourceName:      "cbws_compute_machine.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+				// The import starts from the default, and this config sets it.
+				ImportStateVerifyIgnore: []string{"allow_stopping_for_update"},
+			},
+		},
+	})
+}
+
 //func TestAccComputeMachine_createDifferentProject(t *testing.T) {
 //	t.Parallel()
 //
@@ -360,6 +450,29 @@ resource "cbws_compute_machine" "test" {
   ssh_keys   = [%q]
 }
 `, name, testAccComputeMachineSSHKey)
+}
+
+// testAccComputeMachine_serviceAccount declares both accounts in every step, so
+// that switching the machine between them changes nothing but the machine.
+// use names the account the machine runs as, "first" or "second".
+func testAccComputeMachine_serviceAccount(name, first, second, use string, allowStopping bool) string {
+	return fmt.Sprintf(`
+resource "cbws_service_account" "first" {
+  account_id = "%s"
+}
+
+resource "cbws_service_account" "second" {
+  account_id = "%s"
+}
+
+resource "cbws_compute_machine" "test" {
+  machine_id                = "%s"
+  type                      = "zones/nl-ein-1/types/g2.1"
+  image                     = "projects/undercloud/images/ubuntu-2404-lts"
+  service_account           = cbws_service_account.%s.email
+  allow_stopping_for_update = %t
+}
+`, first, second, name, use, allowStopping)
 }
 
 func testAccComputeMachine_hostname(name, hostname string) string {

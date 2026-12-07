@@ -29,6 +29,11 @@ const (
 	// when the project still holds machines. Its metadata carries "project" and
 	// "machines".
 	reasonProjectHasMachines = "PROJECT_HAS_MACHINES"
+	// reasonMachineNotStopped comes from compute, domain compute.cbws.cloud,
+	// when a change it makes only to a stopped machine is asked of one that is
+	// not stopped, or whose state it could not read. Its metadata carries
+	// "machine".
+	reasonMachineNotStopped = "MACHINE_NOT_STOPPED"
 	// reasonProjectHasServiceAccounts comes from IAM, domain iam.cbws.xyz, when
 	// the project still holds service accounts. It travels with one violation
 	// per account and its metadata carries "project" and "service_accounts".
@@ -48,6 +53,10 @@ const (
 // metadataKeyRepository is the ErrorInfo metadata key the registry names a
 // repository by, as its resource name.
 const metadataKeyRepository = "repository"
+
+// metadataKeyMachine is the ErrorInfo metadata key compute names a machine by,
+// as its resource name.
+const metadataKeyMachine = "machine"
 
 // metadataKeyService is the ErrorInfo metadata key a service uses to name the
 // service a refusal is about, where that is not the service raising it. A
@@ -378,6 +387,12 @@ func describeReason(info *errdetails.ErrorInfo) (summary, advice string) {
 				"manage them, or with `cbws compute machines delete <machine>` for any that Terraform " +
 				"does not manage."
 
+	case reasonMachineNotStopped:
+		return fmt.Sprintf("Cannot change %s while it is not stopped", subjectMachine(info)),
+			"Set allow_stopping_for_update = true on the cbws_compute_machine to let Terraform stop " +
+				"the machine for the change and start it again afterwards, or stop the machine with " +
+				"`cbws compute machines stop <machine>` and apply again."
+
 	case reasonProjectHasServiceAccounts:
 		return fmt.Sprintf("Cannot disable %s while %s still has service accounts", subjectService(info), subjectProject(info)),
 			"Delete the service accounts first, either by destroying the cbws_service_account resources " +
@@ -437,6 +452,16 @@ func subjectRepository(info *errdetails.ErrorInfo) string {
 	}
 
 	return "the repository"
+}
+
+// subjectMachine names the machine a compute refusal is about, as a sentence
+// fragment.
+func subjectMachine(info *errdetails.ErrorInfo) string {
+	if machine := info.GetMetadata()[metadataKeyMachine]; machine != "" {
+		return "machine " + machine
+	}
+
+	return "the machine"
 }
 
 // singleLine folds a message onto one line, because Summary is rendered as the

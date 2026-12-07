@@ -18,6 +18,11 @@ resource "cbws_project_service" "compute" {
   service = "compute.cbws.cloud"
 }
 
+resource "cbws_service_account" "web" {
+  project    = "my-project"
+  account_id = "web-server"
+}
+
 resource "cbws_compute_machine" "example" {
   machine_id = "web-server-01"
 
@@ -31,6 +36,14 @@ resource "cbws_compute_machine" "example" {
   # Installed for the image's default user on first boot. Neither this nor
   # userdata is ever read back from the platform.
   ssh_keys = [trimspace(file("~/.ssh/id_ed25519.pub"))]
+
+  # Software on the machine gets access tokens for this account from the
+  # metadata service.
+  service_account = cbws_service_account.web.email
+
+  # The platform changes the service account only on a stopped machine. This
+  # lets Terraform stop the machine for that change and start it again.
+  allow_stopping_for_update = true
 
   # Creation is a long-running operation, so the apply blocks until the platform
   # reports the machine built. Raise this for bare metal types.
@@ -64,8 +77,10 @@ output "ipv6_address" {
 
 ### Optional
 
+- `allow_stopping_for_update` (Boolean) Whether Terraform may stop a running machine to change `service_account`, and start it again afterwards. Defaults to `false`, in which case such a change on a running machine fails and the machine keeps running. A machine that is already stopped is changed without this and left stopped.
 - `hostname` (String) The hostname the machine is given, which is also the name it takes in the underlying platform. Defaults to `machine_id` when unset. Changing it forces a new machine to be created.
 - `project` (String) The project the machine is created in. Defaults to the provider's `project`. Changing this forces a new machine to be created.
+- `service_account` (String) The email of the service account the machine runs as, for example `my-account@my-project.iam-sa.cbws.xyz`. Software on the machine gets access tokens for it from the metadata service. Unset means the machine runs as no service account. Setting it requires `iam.cbws.xyz/ServiceAccount/actAs` on the account. The platform changes it only on a **stopped** machine, so changing or removing it on a running machine fails unless `allow_stopping_for_update` is `true`. A machine that already runs as an account and is imported without this attribute in its configuration plans removing the account.
 - `ssh_keys` (List of String) SSH public keys, in `authorized_keys` format, installed for the image's default user on first boot. Changing this forces a new machine to be created. Removing it from a config later does not plan a replacement. Like `userdata`, the platform never reports these back, so a change is only detected against the configuration and an imported machine has none in state, which `ignore_changes` handles the same way. Not every platform delivers the keys to a machine that also has `userdata` yet; when you need both, put the keys in the user data instead.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `userdata` (String) Cloud-init user data, passed to the machine on first boot. Stored in plain text in Terraform state, so keep secrets out of it. Changing this forces a new machine to be created, because it only takes effect on first boot. Removing it from a config later does not plan a replacement. The platform never reports this value back, so a change here is only detected against the configuration, and an imported machine has none in state: set `lifecycle { ignore_changes = [userdata] }` on an imported machine to keep a configured value from replacing it.

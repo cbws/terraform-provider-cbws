@@ -237,8 +237,8 @@ github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940 h1:4r45xpDWB6
 github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940/go.mod h1:CmBdvvj3nqzfzJ6nTCIwDTPZ56aVGvDrmztiO5g3qrM=
 go.abhg.dev/goldmark/frontmatter v0.2.0 h1:P8kPG0YkL12+aYk2yU3xHv4tcXzeVnN+gU0tJ5JnxRw=
 go.abhg.dev/goldmark/frontmatter v0.2.0/go.mod h1:XqrEkZuM57djk7zrlRUB02x8I5J0px76YjkOzhB4YlU=
-go.cbws.cloud/api v0.157.1 h1:8n6i46OCPFtaDJuIbe55LryRRCtUDBLfDCEsuLyJvWE=
-go.cbws.cloud/api v0.157.1/go.mod h1:Q1col2h+avOfl+NKYXugXq1xKM8sdQUIW6+iB2VjLqk=
+go.cbws.cloud/api v0.159.0 h1:iNU28Spfryjt5pA4dg3zf5EoyVnas2ILXR72eVK1j3o=
+go.cbws.cloud/api v0.159.0/go.mod h1:Q1col2h+avOfl+NKYXugXq1xKM8sdQUIW6+iB2VjLqk=
 go.cbws.cloud/sdk v0.40.0 h1:wtOUPILTrrSrDh+ZwUprQNJvD1FPGIYzDx6uD3EYvi0=
 go.cbws.cloud/sdk v0.40.0/go.mod h1:snWjkRopDWjYnLeD0j7IM3jhwI7JAQXprwJO2jK+78U=
 golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=

@@ -193,6 +193,32 @@ func TestDiagnosticsFromErrorRendersDetails(t *testing.T) {
 				"does not manage.",
 		},
 
+		// compute, refusing an UpdateMachine of the service account on a machine
+		// that is running or whose state it could not read.
+		"machine not stopped": {
+			err: statusError(t, codes.FailedPrecondition,
+				"machine projects/example-project/machines/m must be stopped to change its service account",
+				&errdetails.ErrorInfo{
+					Domain: "compute.cbws.cloud",
+					Reason: "MACHINE_NOT_STOPPED",
+					Metadata: map[string]string{
+						"machine": "projects/example-project/machines/m",
+					},
+				},
+			),
+			wantSummary: "Cannot change machine projects/example-project/machines/m while it is not stopped",
+			wantDetail: "machine projects/example-project/machines/m must be stopped to change its service account\n" +
+				"\n" +
+				"Reported by compute.cbws.cloud, reason MACHINE_NOT_STOPPED.\n" +
+				"\n" +
+				"Details:\n" +
+				"  machine = projects/example-project/machines/m\n" +
+				"\n" +
+				"Set allow_stopping_for_update = true on the cbws_compute_machine to let Terraform stop " +
+				"the machine for the change and start it again afterwards, or stop the machine with " +
+				"`cbws compute machines stop <machine>` and apply again.",
+		},
+
 		// Invented, and deliberately so: no service emits this reason. It
 		// stands for every reason added after this file, and shows that such a
 		// refusal is still laid out structurally, losing only the advice that
