@@ -150,6 +150,18 @@ func Provider() *schema.Provider {
 				Description: "Override the Service Usage service endpoint. This is a gRPC target, for example \"serviceusage.example.com:443\" or \"dns:///serviceusage.example.com:443\". Defaults to serviceusage.cbws.cloud:443.",
 			},
 
+			// A separate override from service_usage_endpoint even though both
+			// surfaces answer on one hostname in production, because they are
+			// two deployments behind one gateway: the registration API is
+			// routed by method service to its own backend, and a development
+			// run reaches the two on different addresses.
+			"service_management_endpoint": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				DefaultFunc: schema.MultiEnvDefaultFunc([]string{"CBWS_SERVICE_MANAGEMENT_ENDPOINT"}, nil),
+				Description: "Override the Service Management registration endpoint, which serves service definitions and their IAM policies. This is a gRPC target, for example \"servicemanagement.example.com:443\" or \"dns:///servicemanagement.example.com:443\". Defaults to servicemanagement.cbws.cloud:443.",
+			},
+
 			// go-cbws defaults this to dns:///vpc.cbws.cloud:443. The dns:///
 			// prefix costs nothing to keep today, because vpc publishes no
 			// _grpc_config TXT record, but it is the reason to write an override
@@ -261,6 +273,24 @@ func ResourceMapWithErrors() (map[string]*schema.Resource, error) {
 
 			"cbws_registry_repository": resourceRegistryRepository(),
 
+			// The producer's side of Service Management: the definition of a
+			// service and its config versions. Enabling a service on a project
+			// is cbws_project_service.
+			"cbws_service_management_service":        resourceServiceManagementService(),
+			"cbws_service_management_service_config": resourceServiceManagementServiceConfig(),
+
+			"cbws_service_management_service_iam_binding": iamBindingResource(serviceIAMParent()),
+			"cbws_service_management_service_iam_member":  iamMemberResource(serviceIAMParent()),
+			"cbws_service_management_service_iam_policy":  resourceServiceManagementServiceIAMPolicy(),
+
+			// A service's *other* policy: inherited by every resource the
+			// service owns, in every consumer's project, rather than governing
+			// the definition. Separate types rather than a flag on the ones
+			// above, so that the reach is in the name.
+			"cbws_service_management_service_global_iam_binding": iamBindingResource(serviceGlobalIAMParent()),
+			"cbws_service_management_service_global_iam_member":  iamMemberResource(serviceGlobalIAMParent()),
+			"cbws_service_management_service_global_iam_policy":  resourceServiceManagementServiceGlobalIAMPolicy(),
+
 			"cbws_sts_workload_identity_pool":          resourceStsWorkloadIdentityPool(),
 			"cbws_sts_workload_identity_pool_provider": resourceStsWorkloadIdentityPoolProvider(),
 
@@ -350,15 +380,16 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		// the plugin protocol before this runs.
 		userAgent: p.UserAgent("terraform-provider-cbws", version.ProviderVersion),
 
-		ComputeEndpoint:      d.Get("compute_endpoint").(string),
-		ProjectsEndpoint:     d.Get("projects_endpoint").(string),
-		IAMEndpoint:          d.Get("iam_endpoint").(string),
-		ServiceUsageEndpoint: d.Get("service_usage_endpoint").(string),
-		VpcEndpoint:          d.Get("vpc_endpoint").(string),
-		K8sEndpoint:          d.Get("k8s_endpoint").(string),
-		RegistryEndpoint:     d.Get("registry_endpoint").(string),
-		StsEndpoint:          d.Get("sts_endpoint").(string),
-		BillingEndpoint:      d.Get("billing_endpoint").(string),
+		ComputeEndpoint:           d.Get("compute_endpoint").(string),
+		ProjectsEndpoint:          d.Get("projects_endpoint").(string),
+		IAMEndpoint:               d.Get("iam_endpoint").(string),
+		ServiceUsageEndpoint:      d.Get("service_usage_endpoint").(string),
+		ServiceManagementEndpoint: d.Get("service_management_endpoint").(string),
+		VpcEndpoint:               d.Get("vpc_endpoint").(string),
+		K8sEndpoint:               d.Get("k8s_endpoint").(string),
+		RegistryEndpoint:          d.Get("registry_endpoint").(string),
+		StsEndpoint:               d.Get("sts_endpoint").(string),
+		BillingEndpoint:           d.Get("billing_endpoint").(string),
 	}
 
 	if internalBuild && configureInternal != nil {

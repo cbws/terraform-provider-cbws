@@ -26,6 +26,7 @@ import (
 	"github.com/cbws/terraform-provider-cbws/cbws/grpclog"
 	"github.com/cbws/terraform-provider-cbws/cbws/iam"
 	"github.com/cbws/terraform-provider-cbws/cbws/k8s"
+	"github.com/cbws/terraform-provider-cbws/cbws/service_management"
 	"github.com/cbws/terraform-provider-cbws/cbws/service_usage"
 	"github.com/cbws/terraform-provider-cbws/cbws/sts"
 )
@@ -45,15 +46,16 @@ type Config struct {
 
 	// Per-service endpoint overrides, empty meaning "use the client's default".
 	// Named after the cbws-cli convention of a --<area>-endpoint flag per area.
-	ComputeEndpoint      string
-	ProjectsEndpoint     string
-	IAMEndpoint          string
-	ServiceUsageEndpoint string
-	VpcEndpoint          string
-	K8sEndpoint          string
-	RegistryEndpoint     string
-	StsEndpoint          string
-	BillingEndpoint      string
+	ComputeEndpoint           string
+	ProjectsEndpoint          string
+	IAMEndpoint               string
+	ServiceUsageEndpoint      string
+	ServiceManagementEndpoint string
+	VpcEndpoint               string
+	K8sEndpoint               string
+	RegistryEndpoint          string
+	StsEndpoint               string
+	BillingEndpoint           string
 
 	// client is the oauth2 HTTP client. Almost everything here speaks gRPC, so
 	// this exists for the one thing that does not: the OIDC userinfo endpoint,
@@ -83,6 +85,11 @@ type Config struct {
 	clientRegistry     *registrysdk.Client
 	clientSts          *sts.Client
 	clientBilling      *billingsdk.Client
+
+	// The registration API is a second surface on the same hostname as service
+	// usage, served by its own deployment, so it gets its own client and its
+	// own endpoint override rather than sharing either.
+	clientServiceManagement *service_management.Client
 
 	// internal is what only the internal build needs, such as the clients of
 	// APIs whose protos are not public. Its type is declared in
@@ -170,6 +177,12 @@ func (c *Config) LoadAndValidate(ctx context.Context) error {
 
 	log.Printf("[INFO] Instantiating service usage client")
 	c.clientServiceUsage, err = service_usage.NewClient(ctx, c.clientOptions(c.ServiceUsageEndpoint)...)
+	if err != nil {
+		return err
+	}
+
+	log.Printf("[INFO] Instantiating service management client")
+	c.clientServiceManagement, err = service_management.NewClient(ctx, c.clientOptions(c.ServiceManagementEndpoint)...)
 	if err != nil {
 		return err
 	}

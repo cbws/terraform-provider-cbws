@@ -28,6 +28,14 @@ nav:
       - cbws_service_account_iam_member: resources/service_account_iam_member.md
       - cbws_service_account_iam_policy: resources/service_account_iam_policy.md
       - cbws_service_account_key: resources/service_account_key.md
+      - cbws_service_management_service: resources/service_management_service.md
+      - cbws_service_management_service_config: resources/service_management_service_config.md
+      - cbws_service_management_service_global_iam_binding: resources/service_management_service_global_iam_binding.md
+      - cbws_service_management_service_global_iam_member: resources/service_management_service_global_iam_member.md
+      - cbws_service_management_service_global_iam_policy: resources/service_management_service_global_iam_policy.md
+      - cbws_service_management_service_iam_binding: resources/service_management_service_iam_binding.md
+      - cbws_service_management_service_iam_member: resources/service_management_service_iam_member.md
+      - cbws_service_management_service_iam_policy: resources/service_management_service_iam_policy.md
       - cbws_sts_workload_identity_pool: resources/sts_workload_identity_pool.md
       - cbws_sts_workload_identity_pool_provider: resources/sts_workload_identity_pool_provider.md
       - cbws_vpc_private_network: resources/vpc_private_network.md
